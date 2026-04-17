@@ -1,0 +1,3125 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>正負の数・文字式 計算練習ツール</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <style>
+/* ===========================
+   CSS Variables
+=========================== */
+:root {
+  --bg:             #fff9f3;
+  --accent-strong:  #58bfbd;
+  --accent-soft:    #c0ebea;
+  --wrong-strong:   #e693a9;
+  --wrong-soft:     #ffd0dd;
+  --correct-strong: #8699db;
+  --correct-soft:   #d0dbff;
+  --text:           #111111;
+  --font:           'Zen Maru Gothic', sans-serif;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --shadow:    0 2px 12px rgba(0,0,0,0.08);
+}
+
+/* ===========================
+Reset & Base
+=========================== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{
+width:100%;height:100%;
+font-family:var(–font);background:var(–bg);color:var(–text);
+font-size:16px;line-height:1.6;overflow-x:hidden;
+}
+.page{min-height:100vh}
+
+/* ===========================
+KaTeX オーバーライド
+=========================== */
+/* 問題式（displayMode） */
+#problem-expr .katex        { font-size: 2.4rem !important; }
+#problem-expr .katex-display{ margin: 0 !important; }
+
+/* 回答表示エリア内の KaTeX */
+#answer-text .katex         { font-size: 2rem !important; }
+
+/* 解説ステップ内 */
+.step-line .katex            { font-size: 1rem !important; }
+
+/* 正しい答え表示 */
+.ca-val .katex               { font-size: 1.4rem !important; }
+
+/* 間違い一覧 */
+.wl-expr .katex              { font-size: 1rem !important; }
+.wl-correct .katex           { font-size: 1rem !important; }
+
+/* ===========================
+====== 設定ページ ======
+=========================== */
+.settings-header{
+background:var(–accent-strong);padding:32px 40px 28px;text-align:center;
+}
+.site-title{font-size:2.2rem;font-weight:700;color:var(–text);line-height:1.2}
+.site-title .subtitle{font-size:1.2rem;font-weight:500}
+.site-desc{margin-top:8px;font-size:0.95rem;opacity:.85}
+
+.settings-main{max-width:1100px;margin:0 auto;padding:32px 24px 60px}
+.settings-section{margin-bottom:40px}
+.section-title{
+font-size:1.2rem;font-weight:700;margin-bottom:16px;
+padding-bottom:8px;border-bottom:2px solid var(–accent-soft);
+}
+.section-title .required{font-size:.85rem;font-weight:500;color:#555}
+
+/* カテゴリカード */
+.category-grid{
+display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;
+}
+.category-card{
+cursor:pointer;border-radius:var(–radius-md);border:2.5px solid var(–accent-soft);
+background:var(–bg);transition:border-color .15s,background .15s,transform .1s,box-shadow .15s;
+display:block;user-select:none;position:relative;
+}
+.category-card:hover{
+border-color:var(–accent-strong);transform:translateY(-2px);
+box-shadow:0 4px 14px rgba(88,191,189,.18);
+}
+.category-card.selected{
+border-color:var(–accent-strong);background:var(–accent-soft);
+box-shadow:0 0 0 3px rgba(88,191,189,.25);
+}
+.category-card.selected::after{
+content:‘✓’;position:absolute;top:8px;right:10px;
+font-size:1rem;font-weight:700;color:var(–accent-strong);
+}
+.card-inner{padding:16px 14px 14px}
+.card-name{font-size:1.1rem;font-weight:700;margin-bottom:10px}
+.card-examples{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.ex{
+font-size:.85rem;background:rgba(255,255,255,.65);border-radius:6px;
+padding:2px 6px;display:inline-block;white-space:nowrap;
+overflow:hidden;text-overflow:ellipsis;max-width:100%;
+}
+.card-desc{font-size:.78rem;color:#444}
+
+/* かっこカード */
+.paren-grid{
+display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;
+}
+.paren-card{
+cursor:pointer;border-radius:var(–radius-md);border:2.5px solid var(–accent-soft);
+background:var(–bg);transition:border-color .15s,background .15s,transform .1s,box-shadow .15s;
+display:block;user-select:none;position:relative;
+}
+.paren-card:hover{
+border-color:var(–accent-strong);transform:translateY(-2px);
+box-shadow:0 4px 14px rgba(88,191,189,.18);
+}
+.paren-card.selected{
+border-color:var(–accent-strong);background:var(–accent-soft);
+box-shadow:0 0 0 3px rgba(88,191,189,.25);
+}
+.paren-card.selected::after{
+content:‘✓’;position:absolute;top:8px;right:10px;
+font-size:1rem;font-weight:700;color:var(–accent-strong);
+}
+.paren-inner{padding:16px 14px}
+.paren-name{font-size:1rem;font-weight:700;margin-bottom:8px}
+.paren-ex{
+font-size:.9rem;margin-bottom:4px;background:rgba(255,255,255,.65);
+border-radius:6px;padding:2px 8px;display:inline-block;
+}
+.paren-desc{font-size:.78rem;color:#444;margin-top:6px}
+.paren-note{font-size:.82rem;color:#666;margin-top:10px}
+
+/* 詳細設定 */
+.detail-grid{
+display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px;
+}
+.detail-item{
+background:var(–accent-soft);border-radius:var(–radius-md);
+padding:18px 20px;transition:opacity .2s;
+}
+.detail-label{font-size:1rem;font-weight:700;display:block;margin-bottom:10px}
+.detail-control{display:flex;align-items:center;gap:8px}
+.detail-control input{
+font-family:var(–font);font-size:1.1rem;font-weight:700;width:110px;
+padding:8px 12px;border-radius:var(–radius-sm);
+border:2px solid var(–accent-strong);background:var(–bg);color:var(–text);
+outline:none;transition:border-color .15s;
+}
+.detail-control input:focus{border-color:#3a9d9b}
+.detail-unit{font-size:1rem;font-weight:500}
+.detail-note{font-size:.78rem;color:#555;margin-top:6px;line-height:1.6}
+
+/* 分数頻度ボタン */
+.frac-rate-btns{
+display:flex;flex-direction:column;gap:8px;margin-top:4px;
+}
+.frac-rate-btn{
+font-family:var(–font);cursor:pointer;
+border:2px solid var(–accent-strong);border-radius:var(–radius-sm);
+background:var(–bg);padding:8px 14px;text-align:left;
+transition:background .15s,border-color .15s;display:flex;flex-direction:column;gap:2px;
+}
+.frac-rate-btn:hover{ background:rgba(88,191,189,.12); }
+.frac-rate-btn.selected{
+background:var(–accent-strong);border-color:var(–accent-strong);
+}
+.frac-rate-title{font-size:.95rem;font-weight:700}
+.frac-rate-desc{font-size:.75rem;color:#555}
+.frac-rate-btn.selected .frac-rate-desc{color:#333}
+
+/* トグルスイッチ */
+.toggle-btn{
+position:relative;width:52px;height:28px;border-radius:14px;border:none;
+background:#ccc;cursor:pointer;transition:background .2s;flex-shrink:0;padding:0;
+}
+.toggle-btn[data-on=“true”]{background:var(–accent-strong)}
+.toggle-knob{
+position:absolute;top:3px;left:3px;width:22px;height:22px;
+border-radius:50%;background:#fff;transition:left .2s;display:block;
+}
+.toggle-btn[data-on=“true”] .toggle-knob{left:27px}
+.toggle-label{font-size:.95rem;font-weight:700;min-width:28px}
+
+/* 開始ボタン */
+.start-area{text-align:center;margin-top:16px}
+.start-error{font-size:.85rem;color:var(–wrong-strong);margin-top:10px}
+
+/* ===========================
+ボタン共通
+=========================== */
+.btn-primary{
+font-family:var(–font);font-weight:700;font-size:1rem;
+background:var(–accent-strong);color:var(–text);
+border:none;border-radius:var(–radius-md);padding:12px 32px;
+cursor:pointer;transition:opacity .15s,transform .1s;
+}
+.btn-primary:hover:not(:disabled){opacity:.85;transform:translateY(-1px)}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed}
+.btn-primary.btn-large{font-size:1.2rem;padding:16px 52px;border-radius:var(–radius-lg)}
+
+.btn-secondary{
+font-family:var(–font);font-weight:700;font-size:1rem;
+background:var(–accent-soft);color:var(–text);
+border:2px solid var(–accent-strong);border-radius:var(–radius-md);
+padding:12px 32px;cursor:pointer;transition:opacity .15s;
+}
+.btn-secondary:hover{opacity:.8}
+.btn-secondary.btn-large{font-size:1.1rem;padding:14px 40px;border-radius:var(–radius-lg)}
+
+/* ===========================
+====== クイズページ ======
+=========================== */
+#page-quiz{flex-direction:column;height:100vh;overflow:hidden}
+
+.quiz-header{
+background:var(–accent-soft);border-bottom:2px solid var(–accent-strong);
+padding:8px 16px;display:flex;align-items:center;
+justify-content:space-between;flex-shrink:0;gap:8px;
+}
+.score-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.score-item{
+display:flex;align-items:center;gap:4px;background:var(–bg);
+border-radius:var(–radius-sm);padding:4px 12px;
+}
+.score-label{font-size:.78rem;font-weight:500}
+.score-val{font-size:1rem;font-weight:700}
+.correct-item .score-val{color:var(–correct-strong)}
+.wrong-item .score-val  {color:var(–wrong-strong)}
+.point-item .score-val  {color:var(–accent-strong)}
+.score-of{font-size:.8rem;font-weight:400}
+
+.btn-end{
+font-family:var(–font);font-weight:700;font-size:.9rem;
+background:var(–wrong-strong);color:var(–text);border:none;
+border-radius:var(–radius-sm);padding:8px 20px;cursor:pointer;
+white-space:nowrap;transition:opacity .15s;
+}
+.btn-end:hover{opacity:.8}
+
+.quiz-body{display:flex;flex:1;overflow:hidden}
+.quiz-left{
+flex:1;display:flex;flex-direction:column;gap:12px;
+padding:16px 18px;overflow-y:auto;min-width:0;
+}
+
+/* 問題カード */
+.problem-card{
+background:var(–bg);border:3px solid var(–accent-strong);
+border-radius:var(–radius-lg);padding:20px 24px;flex-shrink:0;
+}
+.problem-label{font-size:.85rem;font-weight:700;color:var(–accent-strong);margin-bottom:10px}
+.problem-expr{
+font-weight:700;text-align:center;line-height:1.5;min-height:80px;
+display:flex;align-items:center;justify-content:center;
+flex-wrap:wrap;gap:4px;overflow:visible;
+}
+.problem-pattern-tag{
+display:inline-block;font-size:.75rem;background:var(–accent-soft);
+border-radius:20px;padding:2px 12px;margin-top:8px;
+}
+
+/* 回答入力カード */
+.answer-card{
+background:var(–bg);border:2.5px solid var(–accent-strong);
+border-radius:var(–radius-md);padding:14px 20px;flex-shrink:0;
+}
+.answer-label{font-size:.85rem;font-weight:700;color:var(–accent-strong);margin-bottom:6px}
+.answer-display{
+font-size:2rem;font-weight:700;min-height:52px;
+display:flex;align-items:center;flex-wrap:wrap;
+}
+/* answer-text: KaTeX レンダリング先としても使う */
+.answer-text{
+display:inline-flex;align-items:center;flex-wrap:wrap;
+color:var(–text);min-height:44px;
+}
+.answer-text.blinking::after{
+/* カーソル点滅は JS 側で .input-cursor span で制御 */
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.input-cursor{display:inline-block;animation:blink 1s step-end infinite;margin-left:1px}
+
+/* 判定・解説カード */
+.result-card{
+border-radius:var(–radius-md);padding:16px 20px;flex-shrink:0;
+border:2.5px solid transparent;
+}
+.result-card.is-correct{background:var(–correct-soft);border-color:var(–correct-strong)}
+.result-card.is-wrong  {background:var(–wrong-soft);border-color:var(–wrong-strong)}
+.result-header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.result-icon{font-size:1.4rem}
+.result-label{font-size:1.1rem;font-weight:700}
+.result-correct-ans{margin-bottom:10px;font-size:1rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ca-label{font-weight:500;white-space:nowrap}
+.ca-val{
+font-weight:700;font-size:1.2rem;
+display:inline-flex;align-items:center;
+}
+.result-steps{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.step-line{
+font-size:.9rem;background:rgba(255,255,255,.55);
+border-radius:var(–radius-sm);padding:6px 12px;line-height:1.6;
+display:flex;align-items:center;flex-wrap:wrap;gap:4px;
+}
+.step-line.step-arrow{
+font-size:.8rem;background:none;padding:0 12px;color:#555;
+}
+.result-next-hint{font-size:.78rem;color:#555;text-align:right}
+
+/* アクションエリア */
+.action-area{flex-shrink:0;display:flex;justify-content:center;gap:16px}
+.btn-check{font-size:1.1rem;padding:14px 44px}
+.btn-next{
+font-family:var(–font);font-weight:700;font-size:1.1rem;
+background:var(–correct-strong);color:var(–text);border:none;
+border-radius:var(–radius-md);padding:14px 44px;cursor:pointer;
+transition:opacity .15s,transform .1s;
+}
+.btn-next:hover{opacity:.85;transform:translateY(-1px)}
+
+/* ===========================
+====== キーパッド ======
+=========================== */
+.quiz-right{
+width:480px;flex-shrink:0;background:var(–accent-soft);
+border-left:2px solid var(–accent-strong);
+padding:20px 20px;display:flex;align-items:center;justify-content:center;
+}
+.keypad{
+display:grid;
+grid-template-columns:repeat(6,1fr) 72px;
+grid-template-rows:repeat(3,80px);
+gap:12px;width:100%;
+}
+.key-row{display:contents}
+.key{
+font-family:var(–font);font-size:1.7rem;font-weight:700;
+background:var(–bg);color:var(–text);
+border:2.5px solid var(–accent-strong);border-radius:var(–radius-sm);
+padding:0;cursor:pointer;
+transition:background .12s,transform .08s,box-shadow .1s;
+display:flex;align-items:center;justify-content:center;
+user-select:none;-webkit-tap-highlight-color:transparent;min-width:0;
+box-shadow:0 3px 0 rgba(88,191,189,.4);
+}
+.key:hover:not(:disabled){
+background:var(–accent-soft);transform:translateY(-2px);
+box-shadow:0 5px 0 rgba(88,191,189,.4);
+}
+.key:active:not(:disabled){
+background:var(–accent-strong);transform:translateY(2px);
+box-shadow:0 1px 0 rgba(88,191,189,.4);
+}
+.key-bs{background:var(–accent-soft);font-size:1.5rem}
+.key-minus{font-size:2rem}
+.key-slash{font-size:1.7rem;color:#3a9d9b;font-weight:900}
+.key-var{font-size:1.5rem;color:var(–correct-strong);font-weight:700}
+.key-cannot{
+background:var(–wrong-soft);border-color:var(–wrong-strong);color:#c0455d;
+padding:4px 2px;
+}
+.key-cannot:hover:not(:disabled){background:var(–wrong-strong);color:var(–bg)}
+.cannot-label{
+font-size:.6rem;font-weight:700;line-height:1.3;text-align:center;
+font-family:var(–font);
+}
+.key-disabled{
+opacity:.28;cursor:not-allowed;
+border-color:#b8dedd;background:var(–bg);pointer-events:none;box-shadow:none;
+}
+.key-ent{
+font-family:var(–font);font-size:1.3rem;font-weight:700;
+background:var(–accent-strong);color:var(–text);border:none;
+border-radius:var(–radius-sm);cursor:pointer;
+grid-column:7;grid-row:1/4;width:100%;
+transition:opacity .12s,transform .08s;
+user-select:none;-webkit-tap-highlight-color:transparent;
+writing-mode:vertical-rl;letter-spacing:6px;
+box-shadow:0 4px 0 rgba(50,160,158,.5);
+}
+.key-ent:hover {opacity:.85;transform:translateY(-2px)}
+.key-ent:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(50,160,158,.5)}
+
+/* ===========================
+====== 結果ページ ======
+=========================== */
+#page-result{min-height:100vh;padding:32px 24px 60px}
+.result-page-inner{max-width:900px;margin:0 auto}
+.result-page-title{
+font-size:2rem;font-weight:700;text-align:center;
+margin-bottom:28px;padding-bottom:12px;border-bottom:3px solid var(–accent-strong);
+}
+.result-summary{
+display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));
+gap:14px;margin-bottom:32px;
+}
+.rs-card{border-radius:var(–radius-md);padding:18px 14px;text-align:center}
+.rs-label{font-size:.85rem;font-weight:500;margin-bottom:6px}
+.rs-val{font-size:2rem;font-weight:700}
+.rs-total  {background:var(–accent-soft)}
+.rs-correct{background:var(–correct-soft)}
+.rs-correct .rs-val{color:var(–correct-strong)}
+.rs-wrong  {background:var(–wrong-soft)}
+.rs-wrong .rs-val  {color:var(–wrong-strong)}
+.rs-rate   {background:var(–accent-soft)}
+.rs-rate .rs-val   {color:var(–accent-strong)}
+.rs-point  {background:var(–accent-soft)}
+.rs-point .rs-val  {color:var(–accent-strong)}
+
+.result-cats{display:flex;flex-direction:column;gap:10px;margin-bottom:28px}
+.cat-result-row{
+display:flex;align-items:center;gap:16px;
+background:var(–accent-soft);border-radius:var(–radius-md);padding:12px 18px;
+}
+.cat-result-name{font-weight:700;min-width:80px}
+.cat-result-bar-wrap{
+flex:1;background:rgba(255,255,255,.5);border-radius:20px;height:12px;overflow:hidden;
+}
+.cat-result-bar{height:100%;border-radius:20px;background:var(–correct-strong);transition:width .6s ease}
+.cat-result-count{font-size:.9rem;font-weight:700;min-width:60px;text-align:right}
+
+.wrong-list-section{margin-bottom:28px}
+.wl-title{font-size:1.1rem;font-weight:700;margin-bottom:12px}
+.wrong-list{display:flex;flex-direction:column;gap:8px}
+.wl-item{
+background:var(–wrong-soft);border:2px solid var(–wrong-strong);
+border-radius:var(–radius-sm);padding:10px 16px;
+display:flex;align-items:center;gap:16px;font-size:.92rem;flex-wrap:wrap;
+}
+.wl-expr{font-weight:700;font-size:1rem;display:inline-flex;align-items:center}
+.wl-ans{color:var(–wrong-strong);font-weight:700}
+.wl-correct{color:var(–correct-strong);font-weight:700;display:inline-flex;align-items:center;gap:4px}
+
+.result-actions{
+display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:28px;
+}
+
+/* ===========================
+レスポンシブ
+=========================== */
+@media(max-width:1200px){
+.quiz-right{width:430px}
+.keypad{grid-template-columns:repeat(6,1fr) 66px;grid-template-rows:repeat(3,74px);gap:10px}
+}
+@media(max-width:1000px){
+.quiz-right{width:360px;padding:16px 14px}
+.keypad{grid-template-columns:repeat(6,1fr) 58px;grid-template-rows:repeat(3,66px);gap:9px}
+.key{font-size:1.4rem}
+#problem-expr .katex{font-size:2rem !important}
+#answer-text .katex{font-size:1.7rem !important}
+}
+@media(max-width:760px){
+.quiz-right{width:300px;padding:12px 10px}
+.keypad{grid-template-columns:repeat(6,1fr) 50px;grid-template-rows:repeat(3,58px);gap:7px}
+.key{font-size:1.2rem}
+#problem-expr .katex{font-size:1.8rem !important}
+#answer-text .katex{font-size:1.5rem !important}
+}
+@media(max-width:640px){
+.quiz-body{flex-direction:column}
+.quiz-right{
+width:100%;border-left:none;border-top:2px solid var(–accent-strong);padding:10px 8px;
+}
+.keypad{
+grid-template-columns:repeat(6,1fr) 52px;grid-template-rows:repeat(3,56px);
+gap:6px;max-width:440px;margin:0 auto;
+}
+.key{font-size:1.1rem}
+.key-ent{writing-mode:horizontal-tb;letter-spacing:0}
+.quiz-left{padding:10px 12px}
+#problem-expr .katex{font-size:1.6rem !important}
+#answer-text .katex{font-size:1.4rem !important}
+.settings-header{padding:20px 16px}
+.site-title{font-size:1.8rem}
+.category-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+}
+
+.hidden{display:none !important}
+
+  </style>
+</head>
+<body>
+<!-- ====== 設定ページ ====== -->
+  <div id="page-settings" class="page" style="display:none">
+    <header class="settings-header">
+      <h1 class="site-title">正負の数・文字式<br><span class="subtitle">計算練習ツール</span></h1>
+      <p class="site-desc">中学1年生向け｜計算パターンを選んで練習しよう</p>
+    </header>
+
+```
+<main class="settings-main">
+
+  <!-- カテゴリ選択 -->
+  <section class="settings-section">
+    <h2 class="section-title">問題の種類 <span class="required">（複数選択可）</span></h2>
+    <div class="category-grid" id="category-grid">
+
+      <div class="category-card" data-cat="add">
+        <div class="card-inner">
+          <div class="card-name">加法</div>
+          <div class="card-examples">
+            <span class="ex">(-4)+(-6)</span>
+            <span class="ex">(+8)+(-5)</span>
+            <span class="ex">-3+8</span>
+          </div>
+          <div class="card-desc">正負の数の足し算</div>
+        </div>
+      </div>
+
+      <div class="category-card" data-cat="sub">
+        <div class="card-inner">
+          <div class="card-name">減法</div>
+          <div class="card-examples">
+            <span class="ex">(+2)-(-7)</span>
+            <span class="ex">5-9</span>
+            <span class="ex">2-(-7)</span>
+          </div>
+          <div class="card-desc">正負の数の引き算</div>
+        </div>
+      </div>
+
+      <div class="category-card" data-cat="mul">
+        <div class="card-inner">
+          <div class="card-name">乗法</div>
+          <div class="card-examples">
+            <span class="ex">(-3)×(-5)</span>
+            <span class="ex">5×(-3)</span>
+            <span class="ex">-8×2</span>
+          </div>
+          <div class="card-desc">正負の数のかけ算</div>
+        </div>
+      </div>
+
+      <div class="category-card" data-cat="div">
+        <div class="card-inner">
+          <div class="card-name">除法</div>
+          <div class="card-examples">
+            <span class="ex">(-8)÷(-2)</span>
+            <span class="ex">8÷(-2)</span>
+            <span class="ex">-12÷3</span>
+          </div>
+          <div class="card-desc">正負の数のわり算</div>
+        </div>
+      </div>
+
+      <div class="category-card" data-cat="pow">
+        <div class="card-inner">
+          <div class="card-name">累乗</div>
+          <div class="card-examples">
+            <span class="ex">(-3)²</span>
+            <span class="ex">-3²</span>
+            <span class="ex">(-2)³</span>
+          </div>
+          <div class="card-desc">累乗のカッコの違いに注意</div>
+        </div>
+      </div>
+
+      <div class="category-card" data-cat="mixed">
+        <div class="card-inner">
+          <div class="card-name">四則混合</div>
+          <div class="card-examples">
+            <span class="ex">-8-6÷3</span>
+            <span class="ex">(-2)×(-3)²</span>
+            <span class="ex">4×(2-8)</span>
+          </div>
+          <div class="card-desc">計算の順番がカギ</div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- かっこの種類 -->
+  <section class="settings-section">
+    <h2 class="section-title">かっこの種類 <span class="required">（複数選択可）</span></h2>
+    <div class="paren-grid" id="paren-grid">
+
+      <div class="paren-card" data-paren="both">
+        <div class="paren-inner">
+          <div class="paren-name">かっこあり</div>
+          <div class="paren-ex">(+3)+(+5)</div>
+          <div class="paren-ex">(-4)+(-6)</div>
+          <div class="paren-desc">前後どちらもかっこあり</div>
+        </div>
+      </div>
+
+      <div class="paren-card" data-paren="none">
+        <div class="paren-inner">
+          <div class="paren-name">かっこなし</div>
+          <div class="paren-ex">-3+8</div>
+          <div class="paren-ex">5-9</div>
+          <div class="paren-desc">かっこを使わない形</div>
+        </div>
+      </div>
+
+      <div class="paren-card" data-paren="partial">
+        <div class="paren-inner">
+          <div class="paren-name">一部かっこ</div>
+          <div class="paren-ex">5+(-3)</div>
+          <div class="paren-ex">(-4)+6</div>
+          <div class="paren-desc">前後どちらか一方だけかっこあり</div>
+        </div>
+      </div>
+
+    </div>
+    <p class="paren-note">※ 累乗は「かっこあり」と「かっこなし」のみ対応しています</p>
+  </section>
+
+  <!-- 詳細設定 -->
+  <section class="settings-section">
+    <h2 class="section-title">詳細設定</h2>
+    <div class="detail-grid">
+
+      <div class="detail-item">
+        <label class="detail-label" for="q-count">問題数</label>
+        <div class="detail-control">
+          <input type="number" id="q-count" min="1" max="100" placeholder="未設定＝無限">
+          <span class="detail-unit">問</span>
+        </div>
+        <p class="detail-note">未設定のとき「終了」を押すまで続けます</p>
+      </div>
+
+      <div class="detail-item">
+        <label class="detail-label" for="time-limit">制限時間</label>
+        <div class="detail-control">
+          <input type="number" id="time-limit" min="1" max="120" placeholder="未設定＝なし">
+          <span class="detail-unit">分</span>
+        </div>
+        <p class="detail-note">未設定のとき時間制限なし</p>
+      </div>
+
+      <!-- 分数トグル -->
+      <div class="detail-item">
+        <span class="detail-label">分数を含める</span>
+        <div class="detail-control">
+          <button id="btn-fraction" class="toggle-btn" data-on="false" aria-pressed="false">
+            <span class="toggle-knob"></span>
+          </button>
+          <span class="toggle-label" id="fraction-label">オフ</span>
+        </div>
+        <p class="detail-note">分数の問題を含めます（通分後の分母≤36）</p>
+      </div>
+
+      <!-- 分数頻度選択（分数ONのときのみ有効） -->
+      <div class="detail-item" id="frac-rate-item" style="opacity:0.4; pointer-events:none;">
+        <span class="detail-label">分数の出題割合</span>
+        <div class="frac-rate-btns">
+          <button class="frac-rate-btn selected" data-rate="mix" id="frac-rate-mix">
+            <span class="frac-rate-title">他と同程度</span>
+            <span class="frac-rate-desc">整数問題と混ぜて出題（加減40%・乗除50%）</span>
+          </button>
+          <button class="frac-rate-btn" data-rate="all" id="frac-rate-all">
+            <span class="frac-rate-title">全問分数</span>
+            <span class="frac-rate-desc">分数問題のみ出題</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 文字を含めるトグル -->
+      <div class="detail-item detail-item-toggle-group">
+        <span class="detail-label">文字を含める</span>
+        <div class="detail-control">
+          <button id="btn-letters" class="toggle-btn" data-on="false" aria-pressed="false">
+            <span class="toggle-knob"></span>
+          </button>
+          <span class="toggle-label" id="letters-label">オフ</span>
+        </div>
+        <p class="detail-note">文字式の計算を含めます（a, b, x, y 使用）<br>
+          オンのとき：加減は同類項まとめ（約80%）＋計算不可（約20%）を出題</p>
+      </div>
+
+      <!-- 中2先取りトグル（文字オンのときのみ有効） -->
+      <div class="detail-item" id="grade2-item" style="opacity:0.4; pointer-events:none;">
+        <span class="detail-label">中2先取り</span>
+        <div class="detail-control">
+          <button id="btn-grade2" class="toggle-btn" data-on="false" aria-pressed="false">
+            <span class="toggle-knob"></span>
+          </button>
+          <span class="toggle-label" id="grade2-label">オフ</span>
+        </div>
+        <p class="detail-note">文字どうしのかけ算・わり算も出します<br>
+          例：2x×3y → 6xy、6x²÷3x → 2x、12ab÷(-4a) → -3b</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 開始ボタン -->
+  <div class="start-area">
+    <button id="btn-start" class="btn-primary btn-large" disabled>
+      はじめる
+    </button>
+    <p class="start-error" id="start-error">問題の種類とかっこの種類をそれぞれ1つ以上選んでください</p>
+  </div>
+
+</main>
+```
+
+  </div>
+
+  <!-- ====== 問題・解答ページ ====== -->
+
+  <div id="page-quiz" class="page" style="display:none">
+
+```
+<!-- 上部ステータスバー -->
+<header class="quiz-header">
+  <div class="score-bar">
+    <div class="score-item correct-item">
+      <span class="score-label">正解</span>
+      <span class="score-val" id="score-correct">0</span>
+    </div>
+    <div class="score-item wrong-item">
+      <span class="score-label">不正解</span>
+      <span class="score-val" id="score-wrong">0</span>
+    </div>
+    <div class="score-item total-item">
+      <span class="score-label">合計</span>
+      <span class="score-val" id="score-total">0</span>
+    </div>
+    <div class="score-item point-item">
+      <span class="score-label">得点</span>
+      <span class="score-val" id="score-point">0</span>
+    </div>
+    <div class="score-item timer-item" id="timer-display" style="display:none">
+      <span class="score-label">残り</span>
+      <span class="score-val" id="score-timer">00:00</span>
+    </div>
+    <div class="score-item qnum-item" id="qnum-display" style="display:none">
+      <span class="score-label">問題</span>
+      <span class="score-val">
+        <span id="score-qnum">1</span><span class="score-of"> / <span id="score-qmax">?</span></span>
+      </span>
+    </div>
+  </div>
+  <button id="btn-end" class="btn-end">終了</button>
+</header>
+
+<!-- メインエリア：左＋右 -->
+<div class="quiz-body">
+
+  <!-- 左：問題・解説エリア -->
+  <div class="quiz-left">
+
+    <!-- 問題カード -->
+    <div class="problem-card">
+      <div class="problem-label">問題</div>
+      <div class="problem-expr" id="problem-expr"></div>
+      <div class="problem-pattern-tag" id="pattern-tag"></div>
+    </div>
+
+    <!-- 回答入力表示 -->
+    <div class="answer-card">
+      <div class="answer-label">回答</div>
+      <div class="answer-display" id="answer-display">
+        <span class="answer-text" id="answer-text"><span style="opacity:.4">ここに入力</span>|</span>
+      </div>
+    </div>
+
+    <!-- 判定・解説エリア -->
+    <div class="result-card" id="result-card" style="display:none">
+      <div class="result-header">
+        <span class="result-icon" id="result-icon"></span>
+        <span class="result-label" id="result-label"></span>
+      </div>
+      <div class="result-correct-ans" id="result-correct-ans" style="display:none">
+        <span class="ca-label">正しい答え：</span>
+        <span class="ca-val" id="ca-val"></span>
+      </div>
+      <div class="result-steps" id="result-steps"></div>
+      <div class="result-next-hint">Enter または「次の問題へ」を押すと次の問題へ</div>
+    </div>
+
+    <!-- 答え合わせボタン -->
+    <div class="action-area" id="action-area-check">
+      <button id="btn-check" class="btn-primary btn-check">答え合わせ</button>
+    </div>
+
+    <!-- 次へボタン -->
+    <div class="action-area" id="action-area-next" style="display:none">
+      <button id="btn-next" class="btn-next">次の問題へ</button>
+    </div>
+
+  </div>
+
+  <!-- 右：キーパッド -->
+  <div class="quiz-right">
+    <div class="keypad" id="keypad">
+
+      <!-- Row 1 -->
+      <div class="key-row">
+        <button class="key" data-key="1">1</button>
+        <button class="key" data-key="2">2</button>
+        <button class="key" data-key="3">3</button>
+        <button class="key" data-key="4">4</button>
+        <button class="key" data-key="5">5</button>
+        <button class="key key-bs" data-key="backspace">←</button>
+      </div>
+
+      <!-- Row 2 -->
+      <div class="key-row">
+        <button class="key" data-key="6">6</button>
+        <button class="key" data-key="7">7</button>
+        <button class="key" data-key="8">8</button>
+        <button class="key" data-key="9">9</button>
+        <button class="key" data-key="0">0</button>
+        <button class="key key-minus" data-key="-">−</button>
+      </div>
+
+      <!-- Row 3（文字キー＋分数スラッシュ） -->
+      <div class="key-row">
+        <button class="key key-slash key-disabled" id="key-slash" data-key="/" disabled title="分数（文字なしのときのみ有効）">/</button>
+        <button class="key key-var key-disabled" id="key-a" data-key="a" disabled><em>a</em></button>
+        <button class="key key-var key-disabled" id="key-b" data-key="b" disabled><em>b</em></button>
+        <button class="key key-var key-disabled" id="key-x" data-key="x" disabled><em>x</em></button>
+        <button class="key key-var key-disabled" id="key-y" data-key="y" disabled><em>y</em></button>
+        <button class="key key-cannot key-disabled" id="key-cannot" data-key="CANNOT" disabled title="これ以上計算できない">
+          <span class="cannot-label">計算<br>不可</span>
+        </button>
+      </div>
+
+      <!-- ENT（縦長） -->
+      <button class="key-ent" id="key-ent">ENT</button>
+
+    </div>
+  </div>
+
+</div>
+```
+
+  </div>
+
+  <!-- ====== 結果ページ ====== -->
+
+  <div id="page-result" class="page" style="display:none">
+    <div class="result-page-inner">
+      <h2 class="result-page-title">結果</h2>
+
+```
+  <div class="result-summary">
+    <div class="rs-card rs-total">
+      <div class="rs-label">総問題数</div>
+      <div class="rs-val" id="res-total">0</div>
+    </div>
+    <div class="rs-card rs-correct">
+      <div class="rs-label">正解</div>
+      <div class="rs-val" id="res-correct">0</div>
+    </div>
+    <div class="rs-card rs-wrong">
+      <div class="rs-label">不正解</div>
+      <div class="rs-val" id="res-wrong">0</div>
+    </div>
+    <div class="rs-card rs-rate">
+      <div class="rs-label">正答率</div>
+      <div class="rs-val" id="res-rate">0%</div>
+    </div>
+    <div class="rs-card rs-point">
+      <div class="rs-label">得点</div>
+      <div class="rs-val" id="res-point">0</div>
+    </div>
+  </div>
+
+  <!-- カテゴリ別結果 -->
+  <div class="result-cats" id="result-cats"></div>
+
+  <!-- 間違えた問題一覧 -->
+  <div class="wrong-list-section" id="wrong-list-section" style="display:none">
+    <h3 class="wl-title">間違えた問題</h3>
+    <div class="wrong-list" id="wrong-list"></div>
+  </div>
+
+  <div class="result-actions">
+    <button id="btn-retry" class="btn-primary btn-large">同じ設定でもう一度</button>
+    <button id="btn-back-settings" class="btn-secondary btn-large">設定にもどる</button>
+  </div>
+</div>
+```
+
+  </div>
+
+<script>
+/**
+ * engine.js  –  正負の数・文字式 計算練習ツール 出題エンジン (v3)
+ *
+ * generate(cats, parens, opts) の opts:
+ *   opts.useFraction  {boolean}  分数を含める
+ *   opts.fracRate     {string}   'mix'=混合 | 'all'=全問分数
+ *   opts.useLetters   {boolean}  文字あり
+ *   opts.useGrade2    {boolean}  中2先取り（文字どうしの乗除）
+ *
+ * 各問題オブジェクト:
+ *   { latex, ans, ansLatex, ansF, pattern, cat, steps, isLetter, isCannot }
+ *   latex    : KaTeX用LaTeX文字列（\displaystyle 推奨で渡す）
+ *   ans      : 整数 | 分数オブジェクト{n,d,isInt} | 文字列(文字式) | 'CANNOT'
+ *   ansLatex : 答えのLaTeX文字列
+ *   ansF     : 分数オブジェクト or null
+ *   steps    : [{text, arrow}] — textはプレーン日本語（数式部はLaTeX \( \)で囲む）
+ *
+ * ルール:
+ *   - 分数の分子は常に正（符号は分数の外）
+ *   - 通分後の分母 ≤ 36 (MAX_LCD)
+ *   - かっこなし加減: 答えが負 or a<b の a-b のみ（小学レベル除外）
+ *   - かっこなし乗除: 少なくとも一方は負
+ *   - 文字加減: 80% 同類項, 20% 計算不可（異類項）
+ *   - 中1文字乗: 数×文字, 文字×数  中2: +文字×文字, 同文字二乗
+ *   - 中1文字除: 文字÷数  中2: +文字÷文字, 2変数÷1変数
+ *   - 中2乗除: 各25%均等
+ */
+
+const Engine = (() => {
+
+  /* =====================================================================
+     ユーティリティ
+  ===================================================================== */
+  const rInt  = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+  const pick  = arr => arr[Math.floor(Math.random() * arr.length)];
+  const abs   = n => Math.abs(n);
+  const rPos  = (a, b) => rInt(a, b);
+  /** ランダムな非ゼロ整数（正負均等） */
+  const rNZ   = (a, b) => { const v = rInt(a, b); return Math.random() < .5 ? v : -v; };
+
+  /* GCD / 分数 */
+  function gcd(a, b) { a = abs(a); b = abs(b); while (b) [a, b] = [b, a % b]; return a; }
+  function lcm(a, b) { return a / gcd(a, b) * b; }
+
+  /**
+   * 分数を既約化。符号は必ず分子側に。分母は常に正。
+   */
+  function reduce(n, d) {
+    if (d === 0) throw 'div0';
+    if (n === 0) return { n: 0, d: 1, isInt: true };
+    const g = gcd(abs(n), abs(d));
+    let rn = n / g, rd = d / g;
+    if (rd < 0) { rn = -rn; rd = -rd; }
+    return { n: rn, d: rd, isInt: rd === 1 };
+  }
+
+  /** 分数どうしの加算 */
+  function addFrac(an, ad, bn, bd) {
+    return reduce(an * bd + bn * ad, ad * bd);
+  }
+
+  /* =====================================================================
+     LaTeX ヘルパー
+  ===================================================================== */
+
+  /**
+   * 整数 n を LaTeX 文字列に変換
+   *   mode 'plain'   → "-3" "5"
+   *   mode 'bracket' → "(-3)" "(+5)"
+   */
+  function numLaTeX(n, mode) {
+    if (mode === 'bracket') return n >= 0 ? `(+${n})` : `(${n})`;
+    return `${n}`;
+  }
+
+  /**
+   * 分数オブジェクト {n, d} を LaTeX 文字列に変換
+   * 【重要】符号は分数の外（分子は常に正の値で表示）
+   *   mode 'plain'   → "-\dfrac{1}{2}" "\dfrac{3}{4}"
+   *   mode 'bracket' → "\left(-\dfrac{1}{2}\right)" "\left(+\dfrac{3}{4}\right)"
+   * ※ d===1 のときは整数として返す
+   */
+  function fracLaTeX(f, mode) {
+    const { n, d } = f;
+    if (d === 1) return numLaTeX(n, mode);
+    const nAbs  = abs(n);
+    const sign  = n < 0 ? '-' : '';
+    const frac  = `\\dfrac{${nAbs}}{${d}}`;
+    if (mode === 'bracket') {
+      return n < 0
+        ? `\\left(-${frac}\\right)`
+        : `\\left(+${frac}\\right)`;
+    }
+    // plain: 符号だけ外に
+    return `${sign}${frac}`;
+  }
+
+  /** 答えの LaTeX（符号を外に、分子は正） */
+  function ansLaTeX(f) {
+    if (typeof f === 'number') return `${f}`;
+    if (!f) return '';
+    const { n, d } = f;
+    if (d === 1) return `${n}`;
+    return `${n < 0 ? '-' : ''}\\dfrac{${abs(n)}}{${d}}`;
+  }
+
+  /* =====================================================================
+     分数ペア生成（通分後分母 ≤ 36）
+  ===================================================================== */
+  const MAX_LCD = 36;
+
+  /**
+   * 互いに素な分子(正)・分母の分数を生成（符号はランダム）
+   * maxD: 分母の最大値
+   */
+  function randFrac(maxD) {
+    const d = rInt(2, maxD || 9);
+    const ns = [];
+    for (let i = 1; i < d; i++) if (gcd(i, d) === 1) ns.push(i);
+    if (!ns.length) return randFrac(maxD);
+    const nAbs = pick(ns);
+    const sign = Math.random() < .5 ? 1 : -1;
+    return { n: sign * nAbs, d };
+  }
+
+  /** 異分母ペア（LCD ≤ MAX_LCD） */
+  function fracPair() {
+    for (let attempt = 0; attempt < 80; attempt++) {
+      const a = randFrac(6);
+      const b = randFrac(6);
+      if (a.d === b.d) continue;
+      const L = lcm(a.d, b.d);
+      if (L <= MAX_LCD) return [a, b, L];
+    }
+    return [{ n: 1, d: 2 }, { n: 1, d: 3 }, 6];
+  }
+
+  /** 同分母ペア */
+  function sameDenomPair() {
+    const d = pick([2, 3, 4, 5, 6, 8, 9]);
+    const a = randFrac(d); a.d = d;
+    const b = randFrac(d); b.d = d;
+    return [a, b, d];
+  }
+
+  /* 答えが整数になる 分数×整数 ペア */
+  function fracMulIntPair() {
+    const d = pick([2, 3, 4, 5, 6, 8, 9]);
+    const ns = []; for (let i = 1; i < d; i++) if (gcd(i,d)===1) ns.push(i);
+    if (!ns.length) return fracMulIntPair();
+    const nAbs   = pick(ns);
+    const nSign  = Math.random() < .5 ? 1 : -1;
+    const frac   = { n: nSign * nAbs, d };
+    const k      = rInt(1, 4);
+    const intSign = Math.random() < .5 ? 1 : -1;
+    const intVal  = intSign * d * k;
+    const ans     = (frac.n * intVal) / frac.d;
+    if (!Number.isInteger(ans)) return fracMulIntPair();
+    return { frac, intVal, ans };
+  }
+
+  /* 答えが整数になる 整数÷分数 ペア */
+  function intDivFracPair() {
+    const d = pick([2, 3, 4, 5, 6]);
+    const ns = []; for (let i = 1; i < d; i++) if (gcd(i,d)===1) ns.push(i);
+    if (!ns.length) return intDivFracPair();
+    const nAbs   = pick(ns);
+    const nSign  = Math.random() < .5 ? 1 : -1;
+    const frac   = { n: nSign * nAbs, d };
+    const k      = rInt(1, 4);
+    const intSign = Math.random() < .5 ? 1 : -1;
+    const intVal  = intSign * abs(frac.n) * k;
+    const ans     = (intVal * frac.d) / frac.n;
+    if (!Number.isInteger(ans)) return intDivFracPair();
+    return { intVal, frac, ans };
+  }
+
+  /* 答えが分数になる 分数÷整数 ペア */
+  function fracDivIntPair() {
+    const frac   = randFrac(6);
+    const intAbs = rInt(2, 6);
+    const intSign = Math.random() < .5 ? 1 : -1;
+    const intVal  = intSign * intAbs;
+    // 結果の分子の符号を決定（frac.n と intVal の符号）
+    const resultN = frac.n * intSign;  // frac.n が既に符号付き
+    const ans = reduce(resultN, frac.d * intAbs);
+    if (ans.n === 0 || ans.isInt) return fracDivIntPair();
+    // 分子は正になるよう ensure（reduce が処理）
+    return { frac, intVal, ans };
+  }
+
+  /* 答えが分数になる 整数×分数 ペア */
+  function intMulFracPairFracAns() {
+    const frac = randFrac(6);
+    let intAbs;
+    for (let i = 0; i < 20; i++) {
+      intAbs = rInt(1, 5);
+      if (gcd(intAbs, frac.d) < frac.d) break;
+    }
+    const intSign = Math.random() < .5 ? 1 : -1;
+    const intVal  = intSign * intAbs;
+    const ans = reduce(frac.n * intVal, frac.d);
+    if (ans.isInt || ans.n === 0) return intMulFracPairFracAns();
+    return { frac, intVal, ans };
+  }
+
+  /* =====================================================================
+     パターン名テーブル
+  ===================================================================== */
+  const PATTERN_TAGS = {
+    A:'加法・同符号・両かっこ', B:'加法・異符号・両かっこ',
+    D:'加法・かっこなし', L:'加法・後かっこ', N:'加法・前かっこ',
+    C:'減法・両かっこ', D_sub:'減法・かっこなし',
+    L_sub:'減法・後かっこ', N_sub:'減法・前かっこ',
+    F:'乗法・両かっこ', G:'乗法・かっこなし',
+    L_mul:'乗法・後かっこ', N_mul:'乗法・前かっこ',
+    F_div:'除法・両かっこ', G_div:'除法・かっこなし',
+    L_div:'除法・後かっこ', N_div:'除法・前かっこ',
+    H:'累乗・かっこあり', I:'累乗・かっこなし',
+    mixed_A:'四則混合・乗除先行', mixed_B:'四則混合・乗除2つ',
+    mixed_C:'四則混合・かっこ先行', mixed_D:'四則混合・累乗先行',
+    F_frac:'乗法・分数・両かっこ', G_frac:'乗法・分数・かっこなし',
+    L_frac_mul:'乗法・分数・後かっこ', N_frac_mul:'乗法・分数・前かっこ',
+    F_div_frac:'除法・分数・両かっこ', G_div_frac:'除法・分数・かっこなし',
+    L_div_frac:'除法・分数・後かっこ', N_div_frac:'除法・分数・前かっこ',
+    mixed_frac:'四則混合・分数',
+    add_frac:'加法・分数', sub_frac:'減法・分数',
+    let_add:'加法・文字式（同類項）', let_sub:'減法・文字式（同類項）',
+    let_add_cannot:'加法・文字式（計算不可）', let_sub_cannot:'減法・文字式（計算不可）',
+    let_mul:'乗法・文字式（中1）', let_div:'除法・文字式（中1）',
+    let_mul2:'乗法・文字×文字（中2）', let_div2:'除法・文字÷文字（中2）',
+  };
+
+  const CAT_NAMES = {
+    add:'加法', sub:'減法', mul:'乗法', div:'除法',
+    pow:'累乗', mixed:'四則混合',
+  };
+
+  const step = (text, arrow) => ({ text, arrow: !!arrow });
+
+  /* =====================================================================
+     ▌ 加法（整数）
+  ===================================================================== */
+  function genAdd_A() {
+    // 同符号両かっこ
+    const sign = Math.random() < .5 ? 1 : -1;
+    const a = sign * rPos(1, 12), b = sign * rPos(1, 12);
+    const ans = a + b;
+    const latex = `${numLaTeX(a,'bracket')}+${numLaTeX(b,'bracket')}`;
+    const steps = sign > 0 ? [
+      step('どちらも正の数の足し算です。'),
+      step(`\\(${abs(a)}+${abs(b)}=${ans}\\)`, true),
+    ] : [
+      step('どちらも負の数の足し算です。絶対値を足して符号（－）をつけます。'),
+      step(`\\(${abs(a)}+${abs(b)}=${abs(ans)}\\) → 答え \\(${ans}\\)`, true),
+    ];
+    return { latex, ans, ansLatex: `${ans}`, pattern:'A', cat:'add', steps };
+  }
+
+  function genAdd_B() {
+    // 異符号両かっこ（答え≠0）
+    const posV = rPos(1, 12), negV = rPos(1, 12);
+    if (posV === negV) return genAdd_B();
+    const [a, b] = Math.random() < .5 ? [posV, -negV] : [-negV, posV];
+    const ans = a + b;
+    const latex = `${numLaTeX(a,'bracket')}+${numLaTeX(b,'bracket')}`;
+    const larger = abs(a) >= abs(b) ? a : b;
+    return { latex, ans, ansLatex: `${ans}`, pattern:'B', cat:'add', steps: [
+      step('正の数と負の数の足し算です。絶対値の差をとり、絶対値の大きい方の符号をつけます。'),
+      step(`\\(${Math.max(abs(a),abs(b))}-${Math.min(abs(a),abs(b))}=${abs(ans)}\\)、符号は${larger>0?'＋':'－'}`, true),
+      step(`答え：\\(${ans}\\)`),
+    ]};
+  }
+
+  function genAdd_D() {
+    // かっこなし —— 小学校レベル除外（正の結果の a+b は不可）
+    // パターン1: a - b で a < b（答えが負）
+    // パターン2: -a + b
+    const a = rPos(1, 12), b = rPos(1, 12);
+    if (Math.random() < .5) {
+      const [lo, hi] = a < b ? [a, b] : [b, a];
+      if (lo === hi) return genAdd_D();
+      const ans2 = lo - hi; // 必ず負
+      return { latex: `${lo}-${hi}`, ans: ans2, ansLatex: `${ans2}`,
+        pattern:'D', cat:'add', steps:[
+          step(`\\(${lo}\\) より \\(${hi}\\) の方が大きいので答えは負になります。`),
+          step(`\\(${lo}-${hi}=${ans2}\\)`, true),
+        ]};
+    } else {
+      // -a + b（どちらの大小でもよい）
+      const ans2 = -a + b;
+      return { latex: `-${a}+${b}`, ans: ans2, ansLatex: `${ans2}`,
+        pattern:'D', cat:'add',
+        steps:[step(`\\(-${a}+${b}=${ans2}\\)`, true)]};
+    }
+  }
+
+  function genAdd_L() {
+    // 後ろかっこ: a + (-b)
+    const a = rPos(1, 12), b = rPos(1, 12);
+    const ans = a - b;
+    return { latex: `${a}+(-${b})`, ans, ansLatex: `${ans}`, pattern:'L', cat:'add', steps:[
+      step(`かっこをはずすと \\(${a}-${b}\\) になります。`),
+      step(`\\(${a}+(-${b})=${a}-${b}=${ans}\\)`, true),
+    ]};
+  }
+
+  function genAdd_N() {
+    // 前かっこ: (-a) + b
+    const a = rPos(1, 12), b = rPos(1, 12);
+    const ans = -a + b;
+    return { latex: `(-${a})+${b}`, ans, ansLatex: `${ans}`, pattern:'N', cat:'add', steps:[
+      step(`かっこをはずすと \\(-${a}+${b}\\) になります。`),
+      step(`\\((-${a})+${b}=-${a}+${b}=${ans}\\)`, true),
+    ]};
+  }
+
+  function generateAdd(pTypes) {
+    const p = pick(pTypes);
+    if (p === 'both')    return Math.random() < .4 ? genAdd_A() : genAdd_B();
+    if (p === 'partial') return Math.random() < .5 ? genAdd_L() : genAdd_N();
+    return genAdd_D();
+  }
+
+  /* =====================================================================
+     ▌ 加法（分数）  答え分数 20%
+  ===================================================================== */
+  function generateAddFrac() {
+    const fracAns   = Math.random() < .2;
+    const sameDenom = Math.random() < .3;
+    const [fa, fb]  = sameDenom ? sameDenomPair() : fracPair();
+    const ansF = addFrac(fa.n, fa.d, fb.n, fb.d);
+
+    if (fracAns && ansF.isInt)    return generateAddFrac();
+    if (!fracAns && !ansF.isInt)  return generateAddFrac();
+    if (ansF.n === 0)             return generateAddFrac();
+
+    const L     = lcm(fa.d, fb.d);
+    const naL   = fa.n * (L / fa.d);  // 通分後の分子（符号付き）
+    const nbL   = fb.n * (L / fb.d);
+    const latex  = `${fracLaTeX(fa,'bracket')}+${fracLaTeX(fb,'bracket')}`;
+    const ansVal = ansF.isInt ? ansF.n : ansF;
+    const aLtx   = ansLaTeX(ansF);
+
+    const steps = [
+      step(fa.d === fb.d
+        ? '分母が同じなので分子をそのまま足します。'
+        : `通分します。分母の最小公倍数は \\(${L}\\) です。`),
+      ...(fa.d !== fb.d ? [step(
+        `\\(${fracLaTeX(fa,'plain')} = \\dfrac{${naL}}{${L}}\\)、` +
+        `\\(${fracLaTeX(fb,'plain')} = \\dfrac{${nbL}}{${L}}\\)`, true
+      )] : []),
+      step(`分子の計算：\\(${naL > 0 ? naL : `(${naL})`}+(${nbL})=${naL+nbL}\\)`, true),
+      step(`答え：\\(${aLtx}\\)`),
+    ];
+
+    return { latex, ans: ansVal, ansLatex: aLtx, ansF,
+      pattern:'add_frac', cat:'add', steps };
+  }
+
+  /* =====================================================================
+     ▌ 減法（整数）
+  ===================================================================== */
+  function genSub_C() {
+    // 両かっこひき算（答え≠0）
+    const a = rNZ(1, 12), b = rNZ(1, 12);
+    if (a === b) return genSub_C();
+    const ans = a - b;
+    const latex = `${numLaTeX(a,'bracket')}-${numLaTeX(b,'bracket')}`;
+    return { latex, ans, ansLatex: `${ans}`, pattern:'C', cat:'sub', steps:[
+      step('ひき算をたし算に直します。'),
+      step(`\\(${numLaTeX(a,'bracket')}-${numLaTeX(b,'bracket')}=` +
+           `${numLaTeX(a,'bracket')}+${numLaTeX(-b,'bracket')}=${ans}\\)`, true),
+    ]};
+  }
+
+  function genSub_D() {
+    // かっこなし —— 小学校レベル除外
+    // パターン1: a - b で a < b（答えが必ず負）
+    // パターン2: -a - b（答えは必ず負）
+    const a = rPos(2, 15), b = rPos(2, 15);
+    if (Math.random() < .5) {
+      const [lo, hi] = a < b ? [a, b] : [b, a];
+      if (lo === hi) return genSub_D();
+      const ans2 = lo - hi; // 必ず負
+      return { latex: `${lo}-${hi}`, ans: ans2, ansLatex: `${ans2}`,
+        pattern:'D_sub', cat:'sub',
+        steps:[
+          step(`\\(${lo}\\) より \\(${hi}\\) の方が大きいので答えは負になります。`),
+          step(`\\(${lo}-${hi}=${ans2}\\)`, true),
+        ]};
+    } else {
+      const ans2 = -a - b;
+      return { latex: `-${a}-${b}`, ans: ans2, ansLatex: `${ans2}`,
+        pattern:'D_sub', cat:'sub',
+        steps:[step(`\\(-${a}-${b}=-(${a}+${b})=${ans2}\\)`, true)]};
+    }
+  }
+
+  function genSub_L() {
+    // 後ろかっこ: a - (-b) → 答えは正
+    const a = rPos(1, 12), b = rPos(1, 12);
+    const ans = a + b;
+    return { latex: `${a}-(-${b})`, ans, ansLatex: `${ans}`,
+      pattern:'L_sub', cat:'sub', steps:[
+      step('ひく数が負の数なのでたし算に直します。'),
+      step(`\\(${a}-(-${b})=${a}+${b}=${ans}\\)`, true),
+    ]};
+  }
+
+  function genSub_N() {
+    // 前かっこ: (-a) - b
+    const a = rPos(1, 12), b = rPos(1, 12);
+    const ans = -a - b;
+    return { latex: `(-${a})-${b}`, ans, ansLatex: `${ans}`,
+      pattern:'N_sub', cat:'sub', steps:[
+      step(`\\((-${a})-${b}=-${a}-${b}=${ans}\\)`, true),
+    ]};
+  }
+
+  function generateSub(pTypes) {
+    const p = pick(pTypes);
+    if (p === 'both')    return genSub_C();
+    if (p === 'partial') return Math.random() < .5 ? genSub_L() : genSub_N();
+    return genSub_D();
+  }
+
+  /* =====================================================================
+     ▌ 減法（分数）  答え分数 20%
+  ===================================================================== */
+  function generateSubFrac() {
+    const fracAns   = Math.random() < .2;
+    const sameDenom = Math.random() < .3;
+    const [fa, fb]  = sameDenom ? sameDenomPair() : fracPair();
+    const ansF = addFrac(fa.n, fa.d, -fb.n, fb.d);
+
+    if (fracAns && ansF.isInt)    return generateSubFrac();
+    if (!fracAns && !ansF.isInt)  return generateSubFrac();
+    if (ansF.n === 0)             return generateSubFrac();
+
+    const L     = lcm(fa.d, fb.d);
+    const naL   = fa.n  * (L / fa.d);
+    const nbL   = (-fb.n) * (L / fb.d);
+    const latex  = `${fracLaTeX(fa,'bracket')}-${fracLaTeX(fb,'bracket')}`;
+    const ansVal = ansF.isInt ? ansF.n : ansF;
+    const aLtx   = ansLaTeX(ansF);
+
+    const steps = [
+      step('ひき算をたし算に直します。'),
+      step(`\\(${fracLaTeX(fa,'bracket')}-${fracLaTeX(fb,'bracket')}=` +
+           `${fracLaTeX(fa,'bracket')}+${fracLaTeX({n:-fb.n,d:fb.d},'bracket')}\\)`, true),
+      ...(fa.d !== fb.d ? [
+        step(`通分します。最小公倍数は \\(${L}\\) です。`),
+        step(`分子の計算：\\(${naL}+(${nbL})=${naL+nbL}\\)`, true),
+      ] : [
+        step(`分子の計算：\\(${fa.n}+(-${fb.n})=${fa.n-fb.n}\\)`, true),
+      ]),
+      step(`答え：\\(${aLtx}\\)`),
+    ];
+
+    return { latex, ans: ansVal, ansLatex: aLtx, ansF,
+      pattern:'sub_frac', cat:'sub', steps };
+  }
+
+  /* =====================================================================
+     ▌ 乗法（整数）
+  ===================================================================== */
+  const negCnt  = (a, b) => (a < 0 ? 1 : 0) + (b < 0 ? 1 : 0);
+  const signLbl = n => n % 2 === 0 ? '正（＋）' : '負（－）';
+
+  function genMul_F() {
+    const a = rNZ(2, 12), b = rNZ(2, 12);
+    const ans = a * b;
+    const nc = negCnt(a, b);
+    return { latex: `${numLaTeX(a,'bracket')}\\times${numLaTeX(b,'bracket')}`,
+      ans, ansLatex: `${ans}`, pattern:'F', cat:'mul', steps:[
+      step('符号を決めます。'),
+      step(`負の数 \\(${nc}\\) 個 → ${signLbl(nc)}`),
+      step(`\\(${abs(a)}\\times${abs(b)}=${abs(ans)}\\)`, true),
+      step(`答え：\\(${ans}\\)`),
+    ]};
+  }
+
+  function genMul_G() {
+    // かっこなし —— 小学校問題除外: 少なくとも一方は負
+    const a = rPos(2, 12), b = rPos(2, 12);
+    if (Math.random() < .5) {
+      // -a × b
+      return { latex: `-${a}\\times${b}`, ans: -a*b, ansLatex: `${-a*b}`,
+        pattern:'G', cat:'mul', steps:[
+        step('負の数1個 → 符号は負（－）'),
+        step(`\\(${a}\\times${b}=${a*b}\\) → 答え \\(${-a*b}\\)`, true),
+      ]};
+    } else {
+      // -a × (-b)
+      return { latex: `-${a}\\times(-${b})`, ans: a*b, ansLatex: `${a*b}`,
+        pattern:'G', cat:'mul', steps:[
+        step('負の数2個 → 符号は正（＋）'),
+        step(`\\(${a}\\times${b}=${a*b}\\)`, true),
+      ]};
+    }
+  }
+
+  function genMul_L() {
+    // 後ろかっこ: a × (-b)
+    const a = rPos(2, 12), b = rPos(2, 12);
+    return { latex: `${a}\\times(-${b})`, ans: -a*b, ansLatex: `${-a*b}`,
+      pattern:'L_mul', cat:'mul', steps:[
+      step('負の数1個 → 符号は負（－）'),
+      step(`\\(${a}\\times${b}=${a*b}\\) → 答え \\(${-a*b}\\)`, true),
+    ]};
+  }
+
+  function genMul_N() {
+    // 前かっこ: (-a) × b
+    const a = rPos(2, 12), b = rPos(2, 12);
+    return { latex: `(-${a})\\times${b}`, ans: -a*b, ansLatex: `${-a*b}`,
+      pattern:'N_mul', cat:'mul', steps:[
+      step('負の数1個 → 符号は負（－）'),
+      step(`\\(${a}\\times${b}=${a*b}\\) → 答え \\(${-a*b}\\)`, true),
+    ]};
+  }
+
+  function generateMul(pTypes) {
+    const p = pick(pTypes);
+    if (p === 'both')    return genMul_F();
+    if (p === 'partial') return Math.random() < .5 ? genMul_L() : genMul_N();
+    return genMul_G();
+  }
+
+  /* =====================================================================
+     ▌ 乗法（分数）  答え分数 20%
+  ===================================================================== */
+  function generateMulFrac(pTypes) {
+    const wantFracAns = Math.random() < .2;
+    let frac, intVal, ans;
+    if (wantFracAns) {
+      const pair = intMulFracPairFracAns();
+      frac = pair.frac; intVal = pair.intVal; ans = pair.ans;
+    } else {
+      const pair = fracMulIntPair();
+      frac = pair.frac; intVal = pair.intVal; ans = pair.ans;
+    }
+
+    const p = pick(pTypes);
+    const fracNeg = frac.n < 0, intNeg = intVal < 0;
+    const nc = (fracNeg ? 1 : 0) + (intNeg ? 1 : 0);
+    let latex, pattern;
+
+    const fracL = fracLaTeX(frac, 'bracket');
+    const intL  = numLaTeX(intVal, 'bracket');
+
+    if (p === 'both') {
+      latex = `${fracL}\\times${intL}`; pattern = 'F_frac';
+    } else if (p === 'partial') {
+      // 一部かっこ: 数値側は符号つき, 分数側はかっこ表示
+      const intPlain = intVal < 0 ? `(-${abs(intVal)})` : `${intVal}`;
+      if (Math.random() < .5) {
+        latex = `${intPlain}\\times${fracL}`; pattern = 'L_frac_mul';
+      } else {
+        latex = `${fracL}\\times${intPlain}`; pattern = 'N_frac_mul';
+      }
+    } else {
+      // plain（かっこなし）: 符号を前に出す
+      const signStr = (frac.n < 0) !== (intVal < 0) ? '-' : '';
+      latex = `${signStr}\\dfrac{${abs(frac.n)}}{${frac.d}}\\times${abs(intVal)}`; pattern = 'G_frac';
+    }
+
+    const isAnsObj   = typeof ans === 'object';
+    const ansLatex_  = isAnsObj ? ansLaTeX(ans) : `${ans}`;
+
+    return { latex, ans, ansLatex: ansLatex_,
+      ansF: isAnsObj ? ans : null,
+      pattern, cat:'mul', steps:[
+        step('符号を決めます。'),
+        step(`負の数 \\(${nc}\\) 個 → ${signLbl(nc)}`),
+        step('分子どうし・分母どうしをかけます。', true),
+        step(`答え：\\(${ansLatex_}\\)`),
+      ]};
+  }
+
+  /* =====================================================================
+     ▌ 除法（整数）
+  ===================================================================== */
+  function divisiblePair() {
+    const divs = [2,3,4,5,6,8,9,10];
+    const b    = pick(divs);
+    const mult = rInt(1, Math.max(1, Math.floor(48/b)));
+    return { aAbs: b * mult, bAbs: b };
+  }
+
+  function genDiv_F() {
+    const {aAbs, bAbs} = divisiblePair();
+    const aS = Math.random() < .5 ? 1 : -1, bS = Math.random() < .5 ? 1 : -1;
+    const a = aAbs * aS, b = bAbs * bS, ans = a / b;
+    const nc = negCnt(a, b);
+    return { latex: `${numLaTeX(a,'bracket')}\\div${numLaTeX(b,'bracket')}`,
+      ans, ansLatex: `${ans}`, pattern:'F_div', cat:'div', steps:[
+      step('符号を決めます。'),
+      step(`負の数 \\(${nc}\\) 個 → ${signLbl(nc)}`),
+      step(`\\(${aAbs}\\div${bAbs}=${abs(ans)}\\)`, true),
+      step(`答え：\\(${ans}\\)`),
+    ]};
+  }
+
+  function genDiv_G() {
+    const {aAbs, bAbs} = divisiblePair();
+    // 小学校レベル除外: 少なくとも一方が負
+    if (Math.random() < .5) {
+      return { latex: `-${aAbs}\\div${bAbs}`, ans: -aAbs/bAbs, ansLatex: `${-aAbs/bAbs}`,
+        pattern:'G_div', cat:'div', steps:[
+        step('負の数1個 → 符号は負（－）'),
+        step(`答え：\\(${-aAbs/bAbs}\\)`, true),
+      ]};
+    } else {
+      return { latex: `${aAbs}\\div(-${bAbs})`, ans: -aAbs/bAbs, ansLatex: `${-aAbs/bAbs}`,
+        pattern:'G_div', cat:'div', steps:[
+        step('負の数1個 → 符号は負（－）'),
+        step(`答え：\\(${-aAbs/bAbs}\\)`, true),
+      ]};
+    }
+  }
+
+  function genDiv_L() {
+    const {aAbs, bAbs} = divisiblePair(), ans = -aAbs/bAbs;
+    return { latex: `${aAbs}\\div(-${bAbs})`, ans, ansLatex: `${ans}`,
+      pattern:'L_div', cat:'div', steps:[
+      step('負の数1個 → 符号は負（－）'),
+      step(`\\(${aAbs}\\div${bAbs}=${abs(ans)}\\)`, true),
+      step(`答え：\\(${ans}\\)`),
+    ]};
+  }
+
+  function genDiv_N() {
+    const {aAbs, bAbs} = divisiblePair(), ans = -aAbs/bAbs;
+    return { latex: `(-${aAbs})\\div${bAbs}`, ans, ansLatex: `${ans}`,
+      pattern:'N_div', cat:'div', steps:[
+      step('負の数1個 → 符号は負（－）'),
+      step(`\\(${aAbs}\\div${bAbs}=${abs(ans)}\\)`, true),
+      step(`答え：\\(${ans}\\)`),
+    ]};
+  }
+
+  function generateDiv(pTypes) {
+    const p = pick(pTypes);
+    if (p === 'both')    return genDiv_F();
+    if (p === 'partial') return Math.random() < .5 ? genDiv_L() : genDiv_N();
+    return genDiv_G();
+  }
+
+  /* =====================================================================
+     ▌ 除法（分数）  答え分数 20%
+  ===================================================================== */
+  function generateDivFrac(pTypes) {
+    const wantFracAns = Math.random() < .2;
+    if (wantFracAns) {
+      // frac ÷ int → 答えが分数
+      const pair = fracDivIntPair();
+      const { frac, intVal, ans } = pair;
+      const p = pick(pTypes);
+      const fracNeg = frac.n < 0, intNeg = intVal < 0;
+      const nc = (fracNeg?1:0)+(intNeg?1:0);
+      let latex, pattern;
+      const fracL = fracLaTeX(frac, 'bracket');
+      if (p === 'partial') {
+        // 符号は分数のかっこ内で表現済みなので、整数側は絶対値
+        latex = `${fracL}\\div${abs(intVal)}`; pattern = 'N_div_frac';
+      } else {
+        latex = `${fracL}\\div${numLaTeX(intVal,'bracket')}`; pattern = 'F_div_frac';
+      }
+      const aLtx = ansLaTeX(ans);
+      return { latex, ans: ans.isInt ? ans.n : ans, ansLatex: aLtx,
+        ansF: ans.isInt ? null : ans,
+        pattern, cat:'div', steps:[
+        step('符号を決めます。'),
+        step(`負の数 \\(${nc}\\) 個 → ${signLbl(nc)}`),
+        step('÷整数 なので分子を整数で割ります。', true),
+        step(`答え：\\(${aLtx}\\)`),
+      ]};
+    } else {
+      // int ÷ frac → 逆数かけ算
+      const pair = intDivFracPair();
+      const { intVal, frac, ans } = pair;
+      const p = pick(pTypes);
+      const intNeg = intVal < 0, fracNeg = frac.n < 0;
+      const nc = (intNeg?1:0)+(fracNeg?1:0);
+      const inv = { n: frac.d, d: abs(frac.n) }; // 逆数（正の値）
+      let latex, pattern;
+      const fracL = fracLaTeX(frac, 'bracket');
+      const intL  = numLaTeX(intVal, 'bracket');
+      if (p === 'both') {
+        latex = `${intL}\\div${fracL}`; pattern = 'F_div_frac';
+      } else if (p === 'partial') {
+        latex = `${abs(intVal)}\\div${fracL}`; pattern = 'L_div_frac';
+      } else {
+        const signStr = intNeg !== fracNeg ? '-' : '';
+        latex = `${signStr}${abs(intVal)}\\div\\dfrac{${abs(frac.n)}}{${frac.d}}`; pattern = 'G_div_frac';
+      }
+      return { latex, ans, ansLatex: `${ans}`, ansF: null,
+        pattern, cat:'div', steps:[
+        step('÷分数 は逆数のかけ算に直します。'),
+        step(`\\(\\div\\dfrac{${abs(frac.n)}}{${frac.d}}=\\times\\dfrac{${inv.n}}{${inv.d}}\\)`, true),
+        step('符号を決めます。'),
+        step(`負の数 \\(${nc}\\) 個 → ${signLbl(nc)}`),
+        step(`答え：\\(${ans}\\)`),
+      ]};
+    }
+  }
+
+  /* =====================================================================
+     ▌ 累乗
+  ===================================================================== */
+  function generatePow(pTypes) {
+    const valid = pTypes.filter(p => p !== 'partial');
+    const p     = pick(valid.length ? valid : ['both','none']);
+    const base  = rPos(2, 9), exp = Math.random() < .7 ? 2 : 3;
+    if (p === 'both') {
+      const ans = Math.pow(-base, exp);
+      return { latex: `(-${base})^{${exp}}`, ans, ansLatex: `${ans}`,
+        pattern:'H', cat:'pow', steps:[
+        step(`カッコあり：\\((-${base})^{${exp}}\\) は \\(-${base}\\) を \\(${exp}\\) 回かけます。`),
+        step(`負の数 \\(${exp}\\) 個（${exp%2===0?'偶数':'奇数'}） → ${exp%2===0?'正（＋）':'負（－）'}`),
+        step(`\\(${base}^{${exp}}=${Math.pow(base,exp)}\\)`, true),
+        step(`答え：\\(${ans}\\)`),
+      ]};
+    } else {
+      const ans = -Math.pow(base, exp);
+      return { latex: `-${base}^{${exp}}`, ans, ansLatex: `${ans}`,
+        pattern:'I', cat:'pow', steps:[
+        step(`カッコなし：先に \\(${base}^{${exp}}\\) を計算してからマイナスをつけます。`),
+        step(`\\(${base}^{${exp}}=${Math.pow(base,exp)}\\)`, true),
+        step(`答え：\\(${ans}\\)`),
+      ]};
+    }
+  }
+
+  /* =====================================================================
+     ▌ 四則混合（整数）
+  ===================================================================== */
+  function generateMixed() {
+    const group = pick(['A','B','C','D']);
+    let latex, ans, pattern, steps;
+    try {
+      if (group === 'A') {
+        // a ± b×c 形式。先頭 a が負のときはかっこで囲む
+        const a = rNZ(1,12), b = rNZ(2,9), c = rPos(2,9), bc = b*c;
+        const pm = Math.random() < .5 ? '+' : '-';
+        const aL = a < 0 ? `(${a})` : `${a}`;
+        const bL = b < 0 ? `(${b})` : `${b}`;
+        latex = pm === '+' ? `${aL}+${bL}\\times${c}` : `${aL}-${bL}\\times${c}`;
+        ans   = pm === '+' ? a+bc : a-bc;
+        steps = [step('乗除を先に計算します。'),
+          step(`\\(${b}\\times${c}=${bc}\\)`, true), step(`答え：\\(${ans}\\)`)];
+        pattern = 'mixed_A';
+      } else if (group === 'B') {
+        // a÷b ± c×d 形式。符号を統一して生成
+        const {aAbs, bAbs} = divisiblePair();
+        const aS2 = Math.random()<.5?1:-1, bS2 = Math.random()<.5?1:-1;
+        const a2=aAbs*aS2, b2=bAbs*bS2;
+        // c は正負両方だが、d は正
+        const cAbs = rInt(2,8), d=rPos(2,6);
+        const cSign = Math.random()<.5?1:-1;
+        const c = cAbs * cSign;
+        const ab=a2/b2, cd=c*d;
+        const pm = Math.random() < .5 ? '+' : '-';
+        // かっこ: 負の場合のみ
+        const aL = a2<0?`(${a2})`:`${a2}`;
+        const bL2 = b2<0?`(${b2})`:`${b2}`;
+        // c×d 部分: pm='-' のとき c が負なら -(-cAbs)×d → +(cAbs×d)
+        // 正しい式: aL÷bL2 pm (c×d) の形を正しく表示
+        const cdAbs = abs(cd);
+        let cdL;
+        if (pm === '+') {
+          cdL = c < 0 ? `(${c})\\times${d}` : `${c}\\times${d}`;
+          latex = `${aL}\\div${bL2}+${cdL}`;
+          ans = ab + cd;
+        } else {
+          // '-' のとき: 引く数が負の場合は「-(-k×d)」→ cをかっこで
+          cdL = c < 0 ? `(${c})\\times${d}` : `${c}\\times${d}`;
+          latex = `${aL}\\div${bL2}-${cdL}`;
+          ans = ab - cd;
+        }
+        steps=[step('乗除をそれぞれ先に計算します。'),
+          step(`\\(${a2}\\div${b2}=${ab}\\)`, true),
+          step(`\\(${c}\\times${d}=${cd}\\)`, true),
+          step(`答え：\\(${ans}\\)`)];
+        pattern = 'mixed_B';
+      } else if (group === 'C') {
+        // a × (b - c) 形式。a が負のときはかっこ付き
+        const a = rNZ(2,9), b = rInt(-8,8);
+        let c; do{ c = rInt(-8,8); } while (b === c || b - c === 0);
+        const inner = b - c;
+        if (!Number.isInteger(inner)) return generateMixed();
+        ans = a * inner;
+        const aL = a < 0 ? `(${a})` : `${a}`;
+        // かっこ内の b-c 表示
+        // c が負なら b - (-|c|) → b + |c|, c が正なら b - c のまま
+        let innerExpr;
+        if (c < 0) {
+          innerExpr = b >= 0 ? `${b}+${-c}` : `${b}+${-c}`;
+        } else {
+          innerExpr = b >= 0 ? `${b}-${c}` : `${b}-${c}`;
+        }
+        latex = `${aL}\\times(${innerExpr})`;
+        steps=[step('カッコの中を先に計算します。'),
+          step(`\\(${b}-${c}=${inner}\\)`, true),
+          step(`\\(${a}\\times${inner}=${ans}\\)`, true),
+          step(`答え：\\(${ans}\\)`)];
+        pattern = 'mixed_C';
+      } else {
+        const base = rPos(2,7), sub = pick(['D1','D2','D3','D4']);
+        const a = rNZ(1,15), c = rPos(2,9), pv = base*base;
+        const aL = a < 0 ? `(${a})` : `${a}`;
+        if (sub==='D1') {
+          latex=`${aL}-${base}^{2}`; ans=a-pv;
+          steps=[step('累乗を先に計算します。'),step(`\\(${base}^2=${pv}\\)`,true),step(`答え：\\(${a-pv}\\)`)];
+        } else if (sub==='D2') {
+          latex=`${aL}-(-${base})^{2}`; ans=a-pv;
+          steps=[step(`\\((-${base})^2=${pv}\\)（偶数回）`,true),step(`答え：\\(${a-pv}\\)`)];
+        } else if (sub==='D3') {
+          latex=`${aL}\\times(-${base})^{2}`; ans=a*pv;
+          steps=[step(`\\((-${base})^2=${pv}\\)`,true),step(`答え：\\(${a*pv}\\)`)];
+        } else {
+          latex=`${aL}+(-${base})^{2}\\times${c}`; ans=a+pv*c;
+          steps=[step('累乗→乗除→加減の順で計算します。'),
+            step(`\\((-${base})^2=${pv}\\)`,true),
+            step(`\\(${pv}\\times${c}=${pv*c}\\)`,true),
+            step(`答え：\\(${a+pv*c}\\)`)];
+        }
+        pattern = 'mixed_D';
+      }
+      if (!Number.isInteger(ans)) return generateMixed();
+    } catch(e) { return generateMixed(); }
+    return { latex, ans, ansLatex: `${ans}`, pattern, cat:'mixed', steps };
+  }
+
+  /* =====================================================================
+     ▌ 四則混合（分数）
+  ===================================================================== */
+  function generateMixedFrac() {
+    const type = pick(['E1','E2','E3']);
+    let latex, ans, steps;
+    if (type === 'E1' || type === 'E2') {
+      const a = rNZ(1,12);
+      const {frac, intVal, ans:product} = fracMulIntPair();
+      const fracL = fracLaTeX(frac,'bracket'), iA = abs(intVal);
+      latex = type==='E1' ? `${a}+${fracL}\\times${iA}` : `${a}-${fracL}\\times${iA}`;
+      ans   = type==='E1' ? a+product : a-product;
+      steps=[step('乗除を先に計算します。'),
+        step(`\\(${fracL}\\times${iA}=${product}\\)`,true),
+        step(`答え：\\(${ans}\\)`)];
+    } else {
+      const {frac, intVal, ans:product} = fracMulIntPair();
+      const b=rNZ(1,10), fracL=fracLaTeX(frac,'bracket'), iA=abs(intVal);
+      latex=`${iA}\\times${fracL}+${b}`; ans=product+b;
+      steps=[step('乗除を先に計算します。'),
+        step(`\\(${iA}\\times${fracL}=${product}\\)`,true),
+        step(`答え：\\(${ans}\\)`)];
+    }
+    if (!Number.isInteger(ans)) return generateMixedFrac();
+    return { latex, ans, ansLatex: `${ans}`, pattern:'mixed_frac', cat:'mixed', steps };
+  }
+
+  /* =====================================================================
+     ▌ 文字式ユーティリティ
+  ===================================================================== */
+  const LETTERS = ['a','b','x','y'];
+
+  /** 係数のLaTeX表現（1→空, -1→-, n→n） */
+  function coefLaTeX(c) {
+    if (c === 1)  return '';
+    if (c === -1) return '-';
+    return `${c}`;
+  }
+
+  /**
+   * かっこ内用：係数に必ず符号をつける（+1→+, -1→-, +3→+3, -3→-3）
+   * 文字式のかっこあり表記 (+3x) や (-2a) に使用
+   */
+  function coefLaTeXSigned(c) {
+    if (c === 1)  return '+';
+    if (c === -1) return '-';
+    return c > 0 ? `+${c}` : `${c}`;
+  }
+
+  /** 単項式LaTeX: 3x, -2a, xy, a^2 など */
+  function monoLaTeX(coef, letters) {
+    if (coef === 0) return '0';
+    const letPart = letters.join('');
+    return `${coefLaTeX(coef)}${letPart}`;
+  }
+
+  /** かっこ付き単項式LaTeX: (+3x), (-2a) など — 加減のbothパターン用 */
+  function monoLaTeXBracketed(coef, letter) {
+    return `(${coefLaTeXSigned(coef)}${letter})`;
+  }
+
+  /* =====================================================================
+     ▌ 文字式・加法（同類項 80% / 計算不可 20%）
+  ===================================================================== */
+  function generateLetAdd(pTypes) {
+    const isCannot = Math.random() < 0.2;
+    const p = pick(pTypes);
+    let latex, ans, steps, pattern, cannotFlag=false;
+
+    if (isCannot) {
+      // 異類項: 文字が異なる
+      const ls = [...LETTERS]; ls.sort(() => Math.random()-.5);
+      const lA=ls[0], lB=ls[1];
+      let cA, cB;
+      do { cA=rNZ(1,9); cB=rNZ(1,9); } while (lA===lB);
+      if (p === 'both') {
+        // (+3a)+(-4b) 形式 — かっこ内に明示的な符号
+        latex = `${monoLaTeXBracketed(cA,lA)}+${monoLaTeXBracketed(cB,lB)}`;
+      } else if (p === 'partial') {
+        // 前項かっこなし、後項かっこ付き
+        const aTermC = cA > 0 ? `${coefLaTeX(cA)}${lA}` : `-${abs(cA)===1?'':abs(cA)}${lA}`;
+        latex = `${aTermC}+${monoLaTeXBracketed(cB,lB)}`;
+      } else {
+        // かっこなし: cB を絶対値で表示し +- を避ける
+        const aTermC = cA > 0 ? `${coefLaTeX(cA)}${lA}` : `-${abs(cA)===1?'':abs(cA)}${lA}`;
+        const bAbsC = abs(cB);
+        // cBの符号で +/- を選ぶ
+        latex = cB < 0
+          ? `${aTermC}-${bAbsC===1?'':bAbsC}${lB}`
+          : `${aTermC}+${bAbsC===1?'':bAbsC}${lB}`;
+      }
+      ans = 'CANNOT'; cannotFlag = true; pattern = 'let_add_cannot';
+      steps=[
+        step(`\\(${lA}\\) と \\(${lB}\\) は文字が違うので同類項ではありません。`),
+        step('これ以上まとめることはできません。'),
+      ];
+    } else {
+      // 同類項
+      const letter = pick(LETTERS);
+      let cA, cB;
+      do { cA=rNZ(1,12); cB=rNZ(1,12); } while (cA+cB===0);
+      const ansCo = cA + cB;
+      if (p === 'both') {
+        // (+3x)+(+2x) 形式 — かっこ内に符号を明示
+        latex = `${monoLaTeXBracketed(cA,letter)}+${monoLaTeXBracketed(cB,letter)}`;
+      } else if (p === 'partial') {
+        // 後ろかっこ: 3x+(-2x) or 前かっこ: (-3x)+2x
+        if (Math.random()<.5) {
+          // 前項はかっこなし（正なら符号なし、負なら -係数x 形式）
+          const aTerm = cA > 0 ? `${coefLaTeX(cA)}${letter}` : `-${abs(cA) === 1 ? '' : abs(cA)}${letter}`;
+          // 後項はかっこ付き（符号明示）
+          latex = `${aTerm}+${monoLaTeXBracketed(cB,letter)}`;
+        } else {
+          // 前かっこ: 前項かっこ、後項はかっこなし（正なら符号なし）
+          // 後項が負のとき +(-n)x → かっこなしで直接 -nx（+- を避ける）
+          if (cB < 0) {
+            latex = `${monoLaTeXBracketed(cA,letter)}-${abs(cB) === 1 ? '' : abs(cB)}${letter}`;
+          } else {
+            latex = `${monoLaTeXBracketed(cA,letter)}+${cB === 1 ? '' : cB}${letter}`;
+          }
+        }
+      } else {
+        // かっこなし: 先頭は符号なし（正なら）、cB が負なら -|cB|x 形式
+        const aTerm = cA > 0 ? `${coefLaTeX(cA)}${letter}` : `${coefLaTeX(cA)}${letter}`;
+        const bTerm = cB < 0
+          ? `${coefLaTeX(cB)}${letter}`   // -2x → そのまま（加法なので 3x + -2x → 3x-2x になる）
+          : `${coefLaTeX(cB)}${letter}`;
+        // +(-cB) を展開して 3x-2x 形式に（加法・かっこなしは a+(-b)→a-b の応用）
+        if (cB < 0) {
+          latex = `${aTerm}-${abs(cB) === 1 ? '' : abs(cB)}${letter}`;
+        } else {
+          latex = `${aTerm}+${bTerm}`;
+        }
+      }
+      ans = monoLaTeX(ansCo, [letter]);
+      pattern = 'let_add';
+      steps=[
+        step(`\\(${letter}\\) の同類項なので係数を足します。`),
+        step(`\\(${cA}+(${cB})=${ansCo}\\)`, true),
+        step(`答え：\\(${ans}\\)`),
+      ];
+    }
+    return { latex, ans, ansLatex: cannotFlag ? '\\text{これ以上計算できない}' : ans,
+      pattern, cat:'add', steps, isLetter:true, isCannot:cannotFlag };
+  }
+
+  /* =====================================================================
+     ▌ 文字式・減法（同類項 80% / 計算不可 20%）
+  ===================================================================== */
+  function generateLetSub(pTypes) {
+    const isCannot = Math.random() < 0.2;
+    const p = pick(pTypes);
+    let latex, ans, steps, pattern, cannotFlag=false;
+
+    if (isCannot) {
+      const ls = [...LETTERS]; ls.sort(() => Math.random()-.5);
+      const lA=ls[0], lB=ls[1];
+      let cA, cB;
+      do { cA=rNZ(1,9); cB=rNZ(1,9); } while (lA===lB);
+      if (p === 'both') {
+        // (+3a)-(-4b) 形式
+        latex = `${monoLaTeXBracketed(cA,lA)}-${monoLaTeXBracketed(cB,lB)}`;
+      } else if (p === 'partial') {
+        // 後ろかっこ: aTerm-(±cBb)
+        const aTerm = cA > 0 ? `${coefLaTeX(cA)}${lA}` : `-${abs(cA)===1?'':abs(cA)}${lA}`;
+        latex = `${aTerm}-${monoLaTeXBracketed(cB,lB)}`;
+      } else {
+        // かっこなし: cB を必ず正にして --を回避
+        const aTermC = cA > 0 ? `${coefLaTeX(cA)}${lA}` : `-${abs(cA)===1?'':abs(cA)}${lA}`;
+        const bAbsC = abs(cB);
+        latex = `${aTermC}-${bAbsC===1?'':bAbsC}${lB}`;
+      }
+      ans = 'CANNOT'; cannotFlag = true; pattern = 'let_sub_cannot';
+      steps=[
+        step(`\\(${lA}\\) と \\(${lB}\\) は文字が違うので同類項ではありません。`),
+        step('これ以上まとめることはできません。'),
+      ];
+    } else {
+      const letter = pick(LETTERS);
+      let cA, cB;
+      do { cA=rNZ(1,12); cB=rNZ(1,12); } while (cA-cB===0);
+      const ansCo = cA - cB;
+      if (p === 'both') {
+        // (+3x)-(+2x) or (+3x)-(-2x) 形式
+        latex = `${monoLaTeXBracketed(cA,letter)}-${monoLaTeXBracketed(cB,letter)}`;
+      } else if (p === 'partial') {
+        // 後ろかっこ: 3x-(-2x) or 前かっこ: (-3x)-2x
+        if (Math.random()<.5) {
+          // 前項かっこなし（正なら符号なし）、後項はかっこ付き（符号明示）
+          const aTerm = cA > 0 ? `${coefLaTeX(cA)}${letter}` : `-${abs(cA) === 1 ? '' : abs(cA)}${letter}`;
+          latex = `${aTerm}-${monoLaTeXBracketed(cB,letter)}`;
+        } else {
+          // 前かっこ、後項はかっこなし
+          // 後項が負のとき --になるのを防ぐ: -(−nx) = +nx で表示
+          if (cB < 0) {
+            latex = `${monoLaTeXBracketed(cA,letter)}+${abs(cB) === 1 ? '' : abs(cB)}${letter}`;
+          } else {
+            latex = `${monoLaTeXBracketed(cA,letter)}-${cB === 1 ? '' : cB}${letter}`;
+          }
+        }
+      } else {
+        // かっこなし: cB が負のとき --を避けて +|cB| に変換
+        const aTerm = cA > 0 ? `${coefLaTeX(cA)}${letter}` : `${coefLaTeX(cA)}${letter}`;
+        if (cB < 0) {
+          // a - (-|cB|x) = a + |cB|x → かっこなし減法では -(-b) は出さない
+          // かっこなし減法のかっこなしパターンは a-b形式のみ（bは正）
+          // cBが負の場合は cBを正にして再度ランダム生成
+          return generateLetSub(pTypes);
+        }
+        latex = `${aTerm}-${coefLaTeX(cB)}${letter}`;
+      }
+      ans = monoLaTeX(ansCo, [letter]);
+      pattern = 'let_sub';
+      steps=[
+        step('ひき算をたし算に直して係数を計算します。'),
+        step(`\\(${cA}-(${cB})=${ansCo}\\)`, true),
+        step(`答え：\\(${ans}\\)`),
+      ];
+    }
+    return { latex, ans, ansLatex: cannotFlag ? '\\text{これ以上計算できない}' : ans,
+      pattern, cat:'sub', steps, isLetter:true, isCannot:cannotFlag };
+  }
+
+  /* =====================================================================
+     ▌ 文字式・乗法
+     中1: 数×文字項 / 文字項×数  （各50%）
+     中2: 上記50% + 文字×文字25% + 同文字二乗25%  → 各25%均等
+  ===================================================================== */
+  function generateLetMul(pTypes, grade2) {
+    const p    = pick(pTypes);
+    // 中2: 4種類を均等に25%ずつ
+    const type = grade2
+      ? pick(['num_let','let_num','let_let','same_let'])
+      : (Math.random() < .5 ? 'num_let' : 'let_num');
+    const letter = pick(LETTERS);
+    let latex, ans, steps, pattern;
+
+    if (type === 'num_let') {
+      // 数 × 文字項:  5 × (-3x) → -15x  等
+      // 乗法かっこなし以外は少なくとも一方に負を使う
+      const num  = rNZ(2, 12);
+      const coef = rNZ(1, 9);
+      const ansCo = num * coef;
+      // かっこ内の文字項表示（負なら(-3x)、正なら(3x)はかっこ不要 → ここは式先頭以外なのでかっこOK）
+      const cTermAbs = `${abs(coef) === 1 ? '' : abs(coef)}${letter}`;
+      if (p === 'both') {
+        // 両かっこ: 必ず一方以上が負（かっこの意味がある形）
+        const [rNum, rCoef] = (num > 0 && coef > 0)
+          ? (Math.random()<.5 ? [-abs(num), coef] : [num, -abs(coef)])
+          : [num, coef];
+        const rAnsCo = rNum * rCoef;
+        // かっこ内の数・文字項は符号を明示（+/-）
+        const numBrk = `(${rNum > 0 ? '+' : ''}${rNum})`;
+        const coefBrk = rCoef < 0
+          ? `(-${abs(rCoef) === 1 ? '' : abs(rCoef)}${letter})`
+          : `(+${rCoef === 1 ? '' : rCoef}${letter})`;
+        latex = `${numBrk}\\times${coefBrk}`; pattern = 'let_mul';
+        const rAns = monoLaTeX(rAnsCo, [letter]);
+        steps=[step('数どうしをかけます。'),
+          step(`\\(${rNum}\\times${rCoef}=${rAnsCo}\\)`, true),
+          step(`答え：\\(${rAns}\\)`)];
+        return { latex, ans: rAns, ansLatex: rAns, pattern, cat:'mul', steps, isLetter:true };
+      } else if (p === 'partial') {
+        // 部分かっこ: 数は正（式先頭）、文字項をかっこ（負のみかっこに意味あり）
+        const pNum = abs(num);
+        const pCoef = (Math.random()<.5) ? -abs(coef) : abs(coef);
+        const pAnsCo = pNum * pCoef;
+        // 正の係数: かっこなし。ただし係数1のとき \times の後に直接文字が来て
+        // \timesb になるのを避けるため {b} でブレースで囲む
+        const coefBrk2 = pCoef < 0
+          ? `(-${abs(pCoef) === 1 ? '' : abs(pCoef)}${letter})`
+          : (pCoef === 1 ? `{${letter}}` : `${pCoef}${letter}`);
+        latex = `${pNum}\\times${coefBrk2}`; pattern = 'let_mul';
+        const pAns = monoLaTeX(pAnsCo, [letter]);
+        steps=[step('数どうしをかけます。'),
+          step(`\\(${pNum}\\times${pCoef}=${pAnsCo}\\)`, true),
+          step(`答え：\\(${pAns}\\)`)];
+        return { latex, ans: pAns, ansLatex: pAns, pattern, cat:'mul', steps, isLetter:true };
+      } else {
+        // かっこなし: 少なくとも一方が負、符号が連続しない形式
+        const coefStr = abs(coef) === 1 ? `{${letter}}` : `${abs(coef)}${letter}`;
+        if (num < 0 && coef < 0) {
+          latex = `(-${abs(num)})\\times(-${abs(coef) === 1 ? '' : abs(coef)}${letter})`;
+        } else if (num < 0) {
+          latex = `(-${abs(num)})\\times${coefStr}`;
+        } else if (coef < 0) {
+          latex = `${num}\\times(-${abs(coef) === 1 ? '' : abs(coef)}${letter})`;
+        } else {
+          // 両正の場合は片方を負にする
+          latex = `${num}\\times(-${abs(coef) === 1 ? '' : abs(coef)}${letter})`;
+          const fixAnsCo = num * (-abs(coef));
+          const fixAns = monoLaTeX(fixAnsCo, [letter]);
+          steps=[step('数どうしをかけます。'),
+            step(`\\(${num}\\times(-${abs(coef)})=${fixAnsCo}\\)`, true),
+            step(`答え：\\(${fixAns}\\)`)];
+          return { latex, ans: fixAns, ansLatex: fixAns, pattern:'let_mul', cat:'mul', steps, isLetter:true };
+        }
+      }
+      ans = monoLaTeX(ansCo, [letter]); pattern = 'let_mul';
+      steps=[step('数どうしをかけます。'),
+        step(`\\(${num}\\times${coef}=${ansCo}\\)`, true),
+        step(`答え：\\(${ans}\\)`)];
+
+    } else if (type === 'let_num') {
+      // 文字項 × 数: (-3x) × 5 → -15x 等
+      const coef = rNZ(1, 9);
+      const num  = rNZ(2, 12);
+      const ansCo = coef * num;
+      if (p === 'both') {
+        // 両かっこ: 少なくとも一方が負
+        const [rCoef, rNum] = (coef > 0 && num > 0)
+          ? (Math.random()<.5 ? [-abs(coef), num] : [coef, -abs(num)])
+          : [coef, num];
+        const rAnsCo = rCoef * rNum;
+        // かっこ内は符号を明示
+        const coefBrk = rCoef < 0
+          ? `(-${abs(rCoef) === 1 ? '' : abs(rCoef)}${letter})`
+          : `(+${rCoef === 1 ? '' : rCoef}${letter})`;
+        const numBrk  = `(${rNum > 0 ? '+' : ''}${rNum})`;
+        latex = `${coefBrk}\\times${numBrk}`; pattern = 'let_mul';
+        const rAns = monoLaTeX(rAnsCo, [letter]);
+        steps=[step('数どうしをかけます。'),
+          step(`\\(${rCoef}\\times${rNum}=${rAnsCo}\\)`, true),
+          step(`答え：\\(${rAns}\\)`)];
+        return { latex, ans: rAns, ansLatex: rAns, pattern, cat:'mul', steps, isLetter:true };
+      } else if (p === 'partial') {
+        // 前かっこ: 文字項が負のときのみかっこ（正はかっこ不要）
+        const pNum = abs(num);
+        const pCoef = (Math.random()<.5) ? -abs(coef) : abs(coef);
+        const pAnsCo = pCoef * pNum;
+        const coefBrk2 = pCoef < 0
+          ? `(-${abs(pCoef) === 1 ? '' : abs(pCoef)}${letter})`
+          : (pCoef === 1 ? `{${letter}}` : `${pCoef}${letter}`);
+        latex = `${coefBrk2}\\times${pNum}`; pattern = 'let_mul';
+        const pAns = monoLaTeX(pAnsCo, [letter]);
+        steps=[step('数どうしをかけます。'),
+          step(`\\(${pCoef}\\times${pNum}=${pAnsCo}\\)`, true),
+          step(`答え：\\(${pAns}\\)`)];
+        return { latex, ans: pAns, ansLatex: pAns, pattern, cat:'mul', steps, isLetter:true };
+      } else {
+        if (coef < 0 && num < 0) {
+          latex = `(-${abs(coef) === 1 ? '' : abs(coef)}${letter})\\times(-${abs(num)})`;
+        } else if (coef < 0) {
+          latex = `(-${abs(coef) === 1 ? '' : abs(coef)}${letter})\\times${num}`;
+        } else if (num < 0) {
+          latex = `${coef === 1 ? '' : coef}${letter}\\times(-${abs(num)})`;
+        } else {
+          // 両正: 片方負にする
+          latex = `(-${abs(coef) === 1 ? '' : abs(coef)}${letter})\\times${num}`;
+          const fixAnsCo = (-abs(coef)) * num;
+          const fixAns = monoLaTeX(fixAnsCo, [letter]);
+          steps=[step('数どうしをかけます。'),
+            step(`\\((-${abs(coef)})\\times${num}=${fixAnsCo}\\)`, true),
+            step(`答え：\\(${fixAns}\\)`)];
+          return { latex, ans: fixAns, ansLatex: fixAns, pattern:'let_mul', cat:'mul', steps, isLetter:true };
+        }
+      }
+      ans = monoLaTeX(ansCo, [letter]); pattern = 'let_mul';
+      steps=[step('数どうしをかけます。'),
+        step(`\\(${coef}\\times${num}=${ansCo}\\)`, true),
+        step(`答え：\\(${ans}\\)`)];
+
+    } else if (type === 'let_let') {
+      // 文字×文字 (中2): 2x×3y → 6xy（少なくとも一方は負）
+      const ls = [...LETTERS]; ls.sort(()=>Math.random()-.5);
+      const [lA,lB] = ls.slice(0,2);
+      let cA, cB;
+      do { cA=rNZ(1,9); cB=rNZ(1,9); } while (cA*cB===0);
+      // 両正なら片方を負に
+      const [fA, fB] = (cA > 0 && cB > 0) ? (Math.random()<.5 ? [-cA, cB] : [cA, -cB]) : [cA, cB];
+      const ansCo = fA * fB;
+      // かっこ内は符号明示
+      const termA = fA < 0
+        ? `(-${abs(fA) === 1 ? '' : abs(fA)}${lA})`
+        : `(+${fA === 1 ? '' : fA}${lA})`;
+      const termB = fB < 0
+        ? `(-${abs(fB) === 1 ? '' : abs(fB)}${lB})`
+        : `(+${fB === 1 ? '' : fB}${lB})`;
+      latex = `${termA}\\times${termB}`; pattern = 'let_mul2';
+      const letArr = [lA,lB].sort();
+      ans = monoLaTeX(ansCo, letArr);
+      const letStr = letArr.join('');
+      steps=[step('係数どうし・文字どうしをそれぞれかけます。'),
+        step(`\\(${fA}\\times${fB}=${ansCo}\\)、文字は \\(${lA}\\times${lB}=${letStr}\\)`, true),
+        step(`答え：\\(${ans}\\)`)];
+
+    } else {
+      // 同じ文字の乗法 (中2): 3x×(-2x) → -6x²（少なくとも一方は負）
+      let cA, cB;
+      do { cA=rNZ(1,9); cB=rNZ(1,9); } while (cA*cB===0);
+      const [fA, fB] = (cA > 0 && cB > 0) ? (Math.random()<.5 ? [-cA, cB] : [cA, -cB]) : [cA, cB];
+      const ansCo = fA * fB;
+      // かっこ内は符号明示
+      const termAA = fA < 0
+        ? `(-${abs(fA) === 1 ? '' : abs(fA)}${letter})`
+        : `(+${fA === 1 ? '' : fA}${letter})`;
+      const termBB = fB < 0
+        ? `(-${abs(fB) === 1 ? '' : abs(fB)}${letter})`
+        : `(+${fB === 1 ? '' : fB}${letter})`;
+      latex = `${termAA}\\times${termBB}`; pattern = 'let_mul2';
+      ans = `${coefLaTeX(ansCo)}${letter}^{2}`;
+      steps=[step('係数どうしをかけ、文字は累乗で表します。'),
+        step(`\\(${fA}\\times${fB}=${ansCo}\\)、\\(${letter}\\times${letter}=${letter}^{2}\\)`, true),
+        step(`答え：\\(${ans}\\)`)];
+    }
+
+    return { latex, ans, ansLatex: ans, pattern, cat:'mul', steps, isLetter:true };
+  }
+
+  /* =====================================================================
+     ▌ 文字式・除法
+     中1: 文字項÷数
+     中2: 上記 + 文字÷文字 + 2変数÷1変数 を各25%均等
+  ===================================================================== */
+  function generateLetDiv(pTypes, grade2) {
+    const p    = pick(pTypes);
+    // 中2: 3種類を均等に（let_num, let_let, let_let2 各約33%）→ 仕様では25%×4だが除法は3パターン
+    // 仕様: 中2乗除は各25%均等 → 乗法側で4パターン、除法側で4パターン必要
+    // 除法の4パターン: 文字÷数（正÷正）, 文字÷数（負含む）, 文字÷文字, 2変数÷1変数
+    const type = grade2
+      ? pick(['let_num_pos','let_num_neg','let_let','let_let2'])
+      : (Math.random() < .5 ? 'let_num_pos' : 'let_num_neg');
+    const letter = pick(LETTERS);
+    let latex, ans, steps, pattern;
+
+    if (type === 'let_num_pos' || type === 'let_num_neg') {
+      // 文字項÷数: 負符号あり
+      const numSign = (type === 'let_num_neg') ? (Math.random()<.5?1:-1) : 1;
+      const numAbs  = rInt(2, 9);
+      const num     = numSign * numAbs;
+      const k       = rInt(1, 6);
+      const coefAbs = numAbs * k;
+      // let_num_neg のとき係数も負になる場合あり
+      const coefSigned = (type === 'let_num_neg' && Math.random()<.5) ? -coefAbs : coefAbs;
+      const ansCo = coefSigned / num;
+      if (!Number.isInteger(ansCo)) return generateLetDiv(pTypes, grade2);
+
+      // かっこ内の文字項: 係数の符号を明示
+      const cTermBrk = coefSigned < 0
+        ? `(-${coefAbs}${letter})`
+        : `(+${coefAbs}${letter})`;
+      if (p === 'partial') {
+        // 前かっこのみ（除数が負ならかっこ必要）
+        const divPart = num < 0 ? `(-${numAbs})` : `${num}`;
+        latex = `${cTermBrk}\\div${divPart}`;
+      } else if (p === 'both') {
+        latex = `${cTermBrk}\\div${numLaTeX(num,'bracket')}`;
+      } else {
+        // かっこなし: 除数が負のときは (-n) でかっこ必須（÷- を避ける）
+        const divPart = num < 0 ? `(-${abs(num)})` : `${num}`;
+        latex = coefSigned < 0
+          ? `-${coefAbs === 1 ? '' : coefAbs}${letter}\\div${divPart}`
+          : `${coefAbs === 1 ? '' : coefAbs}${letter}\\div${divPart}`;
+      }
+      ans = monoLaTeX(ansCo, [letter]); pattern = 'let_div';
+      steps=[step('係数を割ります。'),
+        step(`\\(${coefSigned}\\div${num}=${ansCo}\\)`, true),
+        step(`答え：\\(${ans}\\)`)];
+
+    } else if (type === 'let_let') {
+      // 文字項÷文字項 (中2): 6x÷(-3x) → -2（必ず一方が負）
+      const divisorAbs = rInt(2, 9);
+      const divisorSign = Math.random()<.5 ? 1 : -1;
+      const divisor = divisorSign * divisorAbs;
+      const k = rInt(1, 6);
+      // 被除数と除数の符号で答えの符号が決まる（少なくとも一方が負）
+      const coefSigned = (Math.random()<.5) ? divisorAbs*k : -(divisorAbs*k);
+      const ansCo = coefSigned / divisor;
+      if (!Number.isInteger(ansCo)) return generateLetDiv(pTypes, grade2);
+      // 式表示: 負ならかっこ、正ならかっこなし
+      const numBrk = coefSigned < 0 ? `(-${abs(coefSigned)}${letter})` : `${coefSigned}${letter}`;
+      const divBrk = divisor < 0 ? `(-${abs(divisor)}${letter})` : `(${divisor}${letter})`;
+      latex = `${numBrk}\\div${divBrk}`; pattern = 'let_div2';
+      ans = `${ansCo}`;
+      steps=[step(`同じ文字 \\(${letter}\\) が約分されます。`),
+        step(`\\(${coefSigned}\\div${divisor}=${ansCo}\\)`, true),
+        step(`答え：\\(${ans}\\)`)];
+
+    } else {
+      // 12xy÷(-4x) → -3y (中2)（必ず一方が負）
+      const ls = [...LETTERS]; ls.sort(()=>Math.random()-.5);
+      const [lA,lB] = ls.slice(0,2);
+      const divisorAbs = rInt(2, 9);
+      const divisorSign = Math.random()<.5 ? 1 : -1;
+      const divisor = divisorSign * divisorAbs;
+      const k = rInt(1, 5);
+      const coefSigned = (Math.random()<.5) ? divisorAbs*k : -(divisorAbs*k);
+      const ansCo = coefSigned / divisor;
+      if (!Number.isInteger(ansCo)) return generateLetDiv(pTypes, grade2);
+      const numBrk2 = coefSigned < 0 ? `(-${abs(coefSigned)}${lA}${lB})` : `${coefSigned}${lA}${lB}`;
+      const divBrk2 = divisor < 0 ? `(-${abs(divisor)}${lA})` : `(${divisor}${lA})`;
+      latex = `${numBrk2}\\div${divBrk2}`; pattern = 'let_div2';
+      ans = monoLaTeX(ansCo, [lB]);
+      steps=[step(`\\(${lA}\\) が約分されます。`),
+        step(`\\(${coefSigned}\\div${divisor}=${ansCo}\\)`, true),
+        step(`答え：\\(${ans}\\)`)];
+    }
+
+    return { latex, ans, ansLatex: ans, pattern, cat:'div', steps, isLetter:true };
+  }
+
+  /* =====================================================================
+     ▌ メイン生成
+  ===================================================================== */
+  function generate(cats, parens, opts={}) {
+    const {
+      useFraction = false,
+      fracRate    = 'mix',   // 'mix' | 'all'
+      useLetters  = false,
+      useGrade2   = false,
+    } = opts;
+
+    const cat    = pick(cats);
+    let pTypes   = parens.slice();
+
+    // 累乗は partial を除く
+    if (cat === 'pow') {
+      pTypes = pTypes.filter(p => p !== 'partial');
+      if (!pTypes.length) pTypes = ['both'];
+    }
+
+    let q;
+    try {
+      // ── 文字式モード ──
+      // pow・mixed は文字式に未対応のため、add/sub/mul/div のいずれかにリダイレクト
+      let effectiveCat = cat;
+      if (useLetters && (cat === 'pow' || cat === 'mixed')) {
+        effectiveCat = pick(['add','sub','mul','div']);
+      }
+      if (useLetters) {
+        if      (effectiveCat === 'add') q = generateLetAdd(pTypes);
+        else if (effectiveCat === 'sub') q = generateLetSub(pTypes);
+        else if (effectiveCat === 'mul') q = generateLetMul(pTypes, useGrade2);
+        else if (effectiveCat === 'div') q = generateLetDiv(pTypes, useGrade2);
+        else                             q = generateLetAdd(pTypes);
+
+      // ── 分数モード（全問） ──
+      } else if (useFraction && fracRate === 'all') {
+        if      (cat === 'add')   q = generateAddFrac();
+        else if (cat === 'sub')   q = generateSubFrac();
+        else if (cat === 'mul')   q = generateMulFrac(pTypes);
+        else if (cat === 'div')   q = generateDivFrac(pTypes);
+        else if (cat === 'mixed') q = generateMixedFrac();
+        else                      q = generateAdd(pTypes); // pow は整数
+
+      // ── 分数モード（混合） ──
+      } else if (useFraction && fracRate === 'mix') {
+        // 加減: 40%で分数
+        if ((cat === 'add' || cat === 'sub') && Math.random() < .4) {
+          q = cat === 'add' ? generateAddFrac() : generateSubFrac();
+        // 乗除混合: 50%で分数
+        } else if (['mul','div','mixed'].includes(cat) && Math.random() < .5) {
+          if      (cat === 'mul')   q = generateMulFrac(pTypes);
+          else if (cat === 'div')   q = generateDivFrac(pTypes);
+          else                      q = generateMixedFrac();
+        } else {
+          q = generateBycat(cat, pTypes);
+        }
+
+      // ── 整数のみ ──
+      } else {
+        q = generateBycat(cat, pTypes);
+      }
+
+    } catch(e) {
+      q = generateAdd(['both']);
+    }
+
+    if (!q) return generate(cats, parens, opts);
+
+    // 文字式 → そのまま返す
+    if (q.isLetter) return q;
+
+    // 数値の検証
+    const ansOk = q.ansF
+      ? (typeof q.ansF === 'object' && q.ansF.d > 0)
+      : Number.isInteger(q.ans);
+    if (!ansOk) return generate(cats, parens, opts);
+
+    return q;
+  }
+
+  function generateBycat(cat, pTypes) {
+    switch(cat) {
+      case 'add':   return generateAdd(pTypes);
+      case 'sub':   return generateSub(pTypes);
+      case 'mul':   return generateMul(pTypes);
+      case 'div':   return generateDiv(pTypes);
+      case 'pow':   return generatePow(pTypes);
+      case 'mixed': return generateMixed();
+      default:      return generateAdd(pTypes);
+    }
+  }
+
+  /* =====================================================================
+     ▌ 公開 API
+  ===================================================================== */
+  function getPatternTag(p)  { return PATTERN_TAGS[p] || ''; }
+  function getCatName(c)     { return CAT_NAMES[c] || c; }
+
+  /** latex 文字列を返す（KaTeX でレンダリング用） */
+  function getLatex(q)   { return q.latex || ''; }
+
+  /** 答えの LaTeX を返す */
+  function getAnsLatex(q) {
+    if (q.isCannot) return '\\text{これ以上計算できない}';
+    return q.ansLatex || `${q.ans}`;
+  }
+
+  return { generate, getPatternTag, getCatName, getLatex, getAnsLatex };
+
+})();
+
+</script>
+
+<script>
+/**
+ * app.js  –  正負の数・文字式 計算練習ツール (v3)
+ *
+ * KaTeX でインライン/ディスプレイ数式をレンダリング
+ * 入力: 数字キー / '-' / '/' (分数) / 文字キー a b x y / CANNOT
+ * 採点: 整数・分数・文字式・CANNOT に対応
+ */
+
+/* ===========================
+   KaTeX ヘルパー
+=========================== */
+function renderKaTeX(el, latex, displayMode) {
+  try {
+    katex.render(latex, el, {
+      displayMode:  !!displayMode,
+      throwOnError: false,
+      errorColor:   '#c00',
+      output:       'html',
+    });
+  } catch(e) {
+    el.textContent = latex;
+  }
+}
+
+/**
+ * テキスト内の \( ... \) をインライン KaTeX に変換して el に挿入
+ */
+function renderMixedText(el, text) {
+  const parts = text.split(/(\\\(.*?\\\))/gs);
+  el.innerHTML = '';
+  parts.forEach(part => {
+    const m = part.match(/^\\\((.*)\\\)$/s);
+    if (m) {
+      const span = document.createElement('span');
+      try {
+        katex.render(m[1], span, { displayMode: false, throwOnError: false });
+      } catch(e) { span.textContent = m[1]; }
+      el.appendChild(span);
+    } else if (part) {
+      el.appendChild(document.createTextNode(part));
+    }
+  });
+}
+
+/* ===========================
+   State
+=========================== */
+const State = {
+  cats:        [],
+  parens:      [],
+  useFraction: false,
+  fracRate:    'mix',   // 'mix' | 'all'
+  useLetters:  false,
+  useGrade2:   false,
+  qMax:        null,
+  timeLimit:   null,
+  qNum:      0,
+  correct:   0,
+  wrong:     0,
+  point:     0,
+  timeLeft:  0,
+  timerID:   null,
+  answered:  false,
+  current:   null,
+  userInput: '',
+  history:   [],
+  catStats:  {},
+};
+
+/* ===========================
+   DOM ショートカット
+=========================== */
+const $ = id => document.getElementById(id);
+
+const BtnStart       = $('btn-start');
+const StartError     = $('start-error');
+const QCountInput    = $('q-count');
+const TimeLimitInput = $('time-limit');
+const BtnFraction    = $('btn-fraction');
+const FractionLabel  = $('fraction-label');
+const FracRateItem   = $('frac-rate-item');
+const BtnLetters     = $('btn-letters');
+const LettersLabel   = $('letters-label');
+const BtnGrade2      = $('btn-grade2');
+const Grade2Label    = $('grade2-label');
+const Grade2Item     = $('grade2-item');
+
+const ScoreCorrect = $('score-correct');
+const ScoreWrong   = $('score-wrong');
+const ScoreTotal   = $('score-total');
+const ScorePoint   = $('score-point');
+const ScoreTimer   = $('score-timer');
+const TimerDisplay = $('timer-display');
+const QNumDisplay  = $('qnum-display');
+const ScoreQNum    = $('score-qnum');
+const ScoreQMax    = $('score-qmax');
+const BtnEnd       = $('btn-end');
+
+const ProblemExpr      = $('problem-expr');
+const PatternTag       = $('pattern-tag');
+const AnswerDisplay    = $('answer-display');
+const AnswerText       = $('answer-text');
+const ResultCard       = $('result-card');
+const ResultIcon       = $('result-icon');
+const ResultLabel      = $('result-label');
+const ResultCorrectAns = $('result-correct-ans');
+const CaVal            = $('ca-val');
+const ResultSteps      = $('result-steps');
+const ActionCheck      = $('action-area-check');
+const ActionNext       = $('action-area-next');
+const BtnCheck         = $('btn-check');
+const BtnNext          = $('btn-next');
+
+const ResTotal         = $('res-total');
+const ResCorrect       = $('res-correct');
+const ResWrong         = $('res-wrong');
+const ResRate          = $('res-rate');
+const ResPoint         = $('res-point');
+const ResultCats       = $('result-cats');
+const WrongListSection = $('wrong-list-section');
+const WrongList        = $('wrong-list');
+const BtnRetry         = $('btn-retry');
+const BtnBackSettings  = $('btn-back-settings');
+
+/* ===========================
+   ページ切替
+=========================== */
+function showPage(name) {
+  ['page-settings','page-quiz','page-result'].forEach(id => {
+    $(id).style.display = 'none';
+  });
+  if (name === 'settings') {
+    $('page-settings').style.display = 'block';
+  } else if (name === 'quiz') {
+    $('page-quiz').style.display       = 'flex';
+    $('page-quiz').style.flexDirection = 'column';
+  } else if (name === 'result') {
+    $('page-result').style.display = 'block';
+  }
+}
+
+/* ===========================
+   カード選択（設定ページ）
+=========================== */
+function initCardSelection() {
+
+  // カテゴリカード
+  document.querySelectorAll('#category-grid .category-card').forEach(card => {
+    card.addEventListener('click', () => {
+      card.classList.toggle('selected');
+      syncState(); validateStart();
+    });
+  });
+
+  // かっこカード
+  document.querySelectorAll('#paren-grid .paren-card').forEach(card => {
+    card.addEventListener('click', () => {
+      card.classList.toggle('selected');
+      syncState(); validateStart();
+    });
+  });
+
+  // 分数トグル
+  BtnFraction.addEventListener('click', () => {
+    const next = BtnFraction.dataset.on !== 'true';
+    BtnFraction.dataset.on = String(next);
+    BtnFraction.setAttribute('aria-pressed', String(next));
+    FractionLabel.textContent = next ? 'オン' : 'オフ';
+    State.useFraction = next;
+    FracRateItem.style.opacity       = next ? '1' : '0.4';
+    FracRateItem.style.pointerEvents = next ? 'auto' : 'none';
+    updateFractionKey();
+  });
+
+  // 分数頻度ボタン
+  document.querySelectorAll('.frac-rate-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.frac-rate-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      State.fracRate = btn.dataset.rate;
+    });
+  });
+
+  // 文字トグル
+  BtnLetters.addEventListener('click', () => {
+    const next = BtnLetters.dataset.on !== 'true';
+    BtnLetters.dataset.on = String(next);
+    BtnLetters.setAttribute('aria-pressed', String(next));
+    LettersLabel.textContent = next ? 'オン' : 'オフ';
+    State.useLetters = next;
+    Grade2Item.style.opacity       = next ? '1' : '0.4';
+    Grade2Item.style.pointerEvents = next ? 'auto' : 'none';
+    if (!next) {
+      BtnGrade2.dataset.on = 'false';
+      BtnGrade2.setAttribute('aria-pressed','false');
+      Grade2Label.textContent = 'オフ';
+      State.useGrade2 = false;
+    }
+    updateLetterKeys(next);
+  });
+
+  // 中2先取りトグル
+  BtnGrade2.addEventListener('click', () => {
+    if (!State.useLetters) return;
+    const next = BtnGrade2.dataset.on !== 'true';
+    BtnGrade2.dataset.on = String(next);
+    BtnGrade2.setAttribute('aria-pressed', String(next));
+    Grade2Label.textContent = next ? 'オン' : 'オフ';
+    State.useGrade2 = next;
+  });
+}
+
+/** 文字キー・計算不可キーの有効/無効を切り替え */
+function updateLetterKeys(on) {
+  document.querySelectorAll('#keypad .key-var').forEach(k => {
+    k.disabled = !on;
+    k.classList.toggle('key-disabled', !on);
+  });
+  const ck = $('key-cannot');
+  if (ck) { ck.disabled = !on; ck.classList.toggle('key-disabled', !on); }
+  updateFractionKey();
+}
+
+/** 分数スラッシュキーの有効/無効 */
+function updateFractionKey() {
+  const sk = $('key-slash');
+  if (!sk) return;
+  const enabled = State.useFraction && !State.useLetters;
+  sk.disabled = !enabled;
+  sk.classList.toggle('key-disabled', !enabled);
+}
+
+function syncState() {
+  State.cats   = [...document.querySelectorAll('#category-grid .category-card.selected')]
+                   .map(c => c.dataset.cat);
+  State.parens = [...document.querySelectorAll('#paren-grid .paren-card.selected')]
+                   .map(c => c.dataset.paren);
+}
+
+function validateStart() {
+  const valid = State.cats.length > 0 && State.parens.length > 0;
+  BtnStart.disabled = !valid;
+  StartError.style.display = valid ? 'none' : 'block';
+}
+
+/* ===========================
+   クイズ開始
+=========================== */
+function startQuiz() {
+  syncState();
+  State.qMax      = parseInt(QCountInput.value) || null;
+  State.timeLimit = TimeLimitInput.value ? parseInt(TimeLimitInput.value)*60 : null;
+
+  State.qNum    = 0; State.correct = 0; State.wrong = 0;
+  State.point   = 0; State.history = []; State.catStats = {};
+  State.cats.forEach(c => { State.catStats[c] = { correct:0, total:0 }; });
+
+  if (State.timerID) clearInterval(State.timerID);
+  if (State.timeLimit) {
+    State.timeLeft = State.timeLimit;
+    TimerDisplay.style.display = 'flex';
+    updateTimerDisplay();
+    State.timerID = setInterval(() => {
+      State.timeLeft--;
+      updateTimerDisplay();
+      if (State.timeLeft <= 0) { clearInterval(State.timerID); endQuiz(); }
+    }, 1000);
+  } else {
+    TimerDisplay.style.display = 'none';
+  }
+
+  if (State.qMax) { QNumDisplay.style.display='flex'; ScoreQMax.textContent=State.qMax; }
+  else              QNumDisplay.style.display='none';
+
+  updateScoreBar();
+  showPage('quiz');
+  updateLetterKeys(State.useLetters);
+  updateFractionKey();
+  nextQuestion();
+}
+
+/* ===========================
+   次の問題
+=========================== */
+function nextQuestion() {
+  if (State.qMax && State.qNum >= State.qMax) { endQuiz(); return; }
+
+  State.qNum++;
+  State.answered = false;
+  State.userInput = '';
+  updateAnswerDisplay();
+  updateScoreBar();
+
+  const opts = {
+    useFraction: State.useFraction,
+    fracRate:    State.fracRate,
+    useLetters:  State.useLetters,
+    useGrade2:   State.useGrade2,
+  };
+  State.current = Engine.generate(State.cats, State.parens, opts);
+
+  // 問題式を KaTeX でレンダリング（displayMode）
+  renderKaTeX(ProblemExpr, Engine.getLatex(State.current), true);
+  PatternTag.textContent = Engine.getPatternTag(State.current.pattern);
+
+  ResultCard.style.display  = 'none';
+  ResultCard.className      = 'result-card';
+  ActionCheck.style.display = 'flex';
+  ActionNext.style.display  = 'none';
+}
+
+/* ===========================
+   入力ハンドラ
+=========================== */
+function handleKey(key) {
+  if (State.answered) {
+    if (key === 'enter') nextQuestion();
+    return;
+  }
+
+  if (key === 'CANNOT') {
+    State.userInput = 'CANNOT';
+    updateAnswerDisplay(); return;
+  }
+
+  if (key === 'backspace') {
+    State.userInput = State.userInput.slice(0, -1);
+
+  } else if (key === 'enter') {
+    checkAnswer(); return;
+
+  } else if (key === '-') {
+    // 先頭にのみ付加（一度だけ）
+    if (State.userInput === '' || State.userInput === 'CANNOT') {
+      State.userInput = '-';
+    }
+    // 分数の分母部分には '-' を付けない（符号は分子側に持たせる）
+
+  } else if (key === '/') {
+    // 分数スラッシュ: 一度だけ、数字の後のみ
+    if (!State.useLetters &&
+        State.userInput.length > 0 &&
+        !State.userInput.includes('/') &&
+        State.userInput !== '-' &&
+        /[0-9]$/.test(State.userInput)) {
+      State.userInput += '/';
+    }
+
+  } else if (/^[0-9]$/.test(key)) {
+    if (State.userInput === 'CANNOT') State.userInput = '';
+    if (State.userInput.includes('/')) {
+      // 分母: 最大2桁
+      const parts = State.userInput.split('/');
+      if (parts[1].length < 2) State.userInput += key;
+    } else {
+      // 整数部または分子: '-' の後も含め最大4桁
+      const numPart = State.userInput.replace(/^-/, '');
+      if (numPart.length < 4) State.userInput += key;
+    }
+
+  } else if (/^[abxy]$/.test(key) && State.useLetters) {
+    if (State.userInput === 'CANNOT') State.userInput = '';
+    // 数字部分（係数）は保持して文字を付加・置換
+    // 例: "3" → "3x",  "3x" → "3y"（文字の置換）,  "-" → "-x"
+    const base = State.userInput.replace(/[abxy].*$/, ''); // 文字以降を削除
+    State.userInput = base + key;
+  }
+
+  updateAnswerDisplay();
+}
+
+/**
+ * 入力中の表示を更新（KaTeX で見やすく）
+ * - CANNOT は日本語テキスト
+ * - 分数入力中 (n/) は "n/" を表示
+ * - 完成分数 (n/d) は垂直分数で表示
+ * - 文字式は LaTeX にしてレンダリング
+ * - 整数は数字そのまま
+ */
+function updateAnswerDisplay() {
+  if (!State.answered) {
+    AnswerText.classList.add('blinking');
+
+    if (State.userInput === '') {
+      AnswerText.innerHTML = '<span style="opacity:.4">ここに入力</span>|';
+      return;
+    }
+    if (State.userInput === 'CANNOT') {
+      AnswerText.textContent = 'これ以上計算できない|';
+      return;
+    }
+    if (State.userInput === '-') {
+      AnswerText.textContent = '-|';
+      return;
+    }
+
+    // 入力途中の分数: "5/" → "5/" カーソル付き
+    if (State.userInput.endsWith('/')) {
+      AnswerText.textContent = State.userInput + '|';
+      return;
+    }
+
+    // LaTeX プレビュー用に変換
+    const previewLatex = inputToLatex(State.userInput);
+    if (previewLatex) {
+      try {
+        katex.render(previewLatex, AnswerText, {
+          displayMode: false, throwOnError: false,
+        });
+        AnswerText.innerHTML += '<span class="input-cursor">|</span>';
+      } catch(e) {
+        AnswerText.textContent = State.userInput + '|';
+      }
+    } else {
+      AnswerText.textContent = State.userInput + '|';
+    }
+  } else {
+    AnswerText.classList.remove('blinking');
+    // 回答後は入力内容を KaTeX でレンダリング
+    if (State.userInput === '' || State.userInput === '-') {
+      AnswerText.textContent = '（未入力）';
+      return;
+    }
+    if (State.userInput === 'CANNOT') {
+      AnswerText.textContent = 'これ以上計算できない';
+      return;
+    }
+    const previewLatex = inputToLatex(State.userInput);
+    if (previewLatex) {
+      try {
+        katex.render(previewLatex, AnswerText, {
+          displayMode: false, throwOnError: false,
+        });
+      } catch(e) {
+        AnswerText.textContent = State.userInput;
+      }
+    } else {
+      AnswerText.textContent = State.userInput;
+    }
+  }
+}
+
+/**
+ * ユーザー入力文字列 → LaTeX 変換
+ * "5"   → "5"
+ * "-3"  → "-3"
+ * "3/4" → "\dfrac{3}{4}"
+ * "-3/4"→ "-\dfrac{3}{4}"
+ * "3x"  → "3x"
+ * "-x"  → "-x"
+ * "x"   → "x"
+ * "2x^2"は入力不可（文字^2はエンジン側が決める）
+ */
+function inputToLatex(s) {
+  if (!s || s === '-') return s;
+  // 分数
+  if (s.includes('/')) {
+    const parts = s.split('/');
+    if (parts.length !== 2) return s;
+    const [numStr, denStr] = parts;
+    if (!denStr || denStr === '') return s; // 分母未入力
+    const nVal = parseInt(numStr, 10);
+    const dVal = parseInt(denStr, 10);
+    if (isNaN(nVal) || isNaN(dVal) || dVal === 0) return s;
+    // 符号は外に
+    const sign  = nVal < 0 ? '-' : '';
+    const nAbs  = Math.abs(nVal);
+    return `${sign}\\dfrac{${nAbs}}{${dVal}}`;
+  }
+  // 文字式: "3x", "-2a", "x", "-b" など
+  if (/[abxy]/.test(s)) {
+    // x^2 は表示用だが入力では来ない
+    // 係数1 or -1の場合は coef部を調整
+    const m = s.match(/^(-?\d*)([abxy])$/);
+    if (m) {
+      const c = m[1];
+      const l = m[2];
+      if (c === '' || c === '1')  return l;
+      if (c === '-' || c === '-1') return `-${l}`;
+      return `${c}${l}`;
+    }
+    return s;
+  }
+  // 整数
+  return s;
+}
+
+/* ===========================
+   答え合わせ
+=========================== */
+function checkAnswer() {
+  if (State.answered) return;
+  const input = State.userInput;
+  if (input === '' || input === '-') { shakeProblem(); return; }
+
+  State.answered = true;
+
+  const cur = State.current;
+  let isCorrect = false;
+
+  if (cur.isCannot) {
+    // CANNOT問題
+    isCorrect = (input === 'CANNOT');
+
+  } else if (cur.isLetter) {
+    // 文字式: 文字列正規化比較
+    isCorrect = normalizeLetterAns(input) === normalizeLetterAns(String(cur.ans));
+
+  } else if (cur.ansF && typeof cur.ansF === 'object' && !cur.ansF.isInt) {
+    // 分数答え: 既約分数として比較
+    if (input.includes('/')) {
+      const parts = input.split('/');
+      if (parts.length === 2) {
+        const un = parseInt(parts[0], 10);
+        const ud = parseInt(parts[1], 10);
+        if (!isNaN(un) && !isNaN(ud) && ud > 0) {
+          const g = gcdSimple(Math.abs(un), Math.abs(ud));
+          // 分子の符号: cur.ansF.n の符号と un の符号が一致し、絶対値が一致
+          const rn = un / g, rd = ud / g;
+          isCorrect = (rn === cur.ansF.n && rd === cur.ansF.d);
+        }
+      }
+    }
+  } else {
+    // 整数
+    const num = parseInt(input, 10);
+    const expected = typeof cur.ans === 'object' ? cur.ans.n : cur.ans;
+    isCorrect = Number.isInteger(num) && num === expected;
+  }
+
+  if (isCorrect) {
+    State.correct++; State.point += 10;
+    if (State.catStats[cur.cat]) State.catStats[cur.cat].correct++;
+  } else {
+    State.wrong++;
+  }
+  if (State.catStats[cur.cat]) State.catStats[cur.cat].total++;
+
+  updateScoreBar();
+  State.history.push({
+    cat:cur.cat, pattern:cur.pattern, expr:cur.latex||'',
+    ans:cur.ans, ansLatex:Engine.getAnsLatex(cur),
+    ansF:cur.ansF||null, isLetter:!!cur.isLetter,
+    isCannot:!!cur.isCannot,
+    userInput:input, correct:isCorrect,
+  });
+
+  showResult(isCorrect);
+  ActionCheck.style.display = 'none';
+  ActionNext.style.display  = 'flex';
+  updateAnswerDisplay();
+}
+
+function normalizeLetterAns(s) {
+  // スペース除去・小文字化・係数1の省略対応
+  let t = (s||'').replace(/\s+/g,'').toLowerCase();
+  // "1x" → "x", "-1x" → "-x"
+  t = t.replace(/^1([abxy])$/, '$1');
+  t = t.replace(/^-1([abxy])$/, '-$1');
+  return t;
+}
+function gcdSimple(a,b) { while(b){[a,b]=[b,a%b];} return a; }
+
+function showResult(isCorrect) {
+  ResultCard.style.display = 'block';
+  ResultCard.className = `result-card ${isCorrect ? 'is-correct' : 'is-wrong'}`;
+  ResultIcon.textContent  = isCorrect ? '⭕' : '❌';
+  ResultLabel.textContent = isCorrect ? 'せいかい！' : 'おしい！　見直してみよう';
+
+  if (!isCorrect) {
+    ResultCorrectAns.style.display = 'block';
+    renderKaTeX(CaVal, Engine.getAnsLatex(State.current), false);
+  } else {
+    ResultCorrectAns.style.display = 'none';
+  }
+
+  // 解説ステップ
+  ResultSteps.innerHTML = '';
+  (State.current.steps || []).forEach(s => {
+    const div = document.createElement('div');
+    div.className = 'step-line' + (s.arrow ? ' step-arrow' : '');
+    renderMixedText(div, s.text);
+    ResultSteps.appendChild(div);
+  });
+}
+
+/* ===========================
+   スコアバー
+=========================== */
+function updateScoreBar() {
+  ScoreCorrect.textContent = State.correct;
+  ScoreWrong.textContent   = State.wrong;
+  ScoreTotal.textContent   = State.correct + State.wrong;
+  ScorePoint.textContent   = State.point;
+  ScoreQNum.textContent    = State.qNum;
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(State.timeLeft/60);
+  const s = State.timeLeft % 60;
+  ScoreTimer.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  if (State.timeLeft <= 30) ScoreTimer.style.color = 'var(--wrong-strong)';
+}
+
+function shakeProblem() {
+  ProblemExpr.classList.add('shake');
+  setTimeout(() => ProblemExpr.classList.remove('shake'), 400);
+}
+
+/* ===========================
+   クイズ終了
+=========================== */
+function endQuiz() {
+  if (State.timerID) clearInterval(State.timerID);
+  showResultPage();
+  showPage('result');
+}
+
+/* ===========================
+   結果ページ
+=========================== */
+function showResultPage() {
+  const total = State.correct + State.wrong;
+  const rate  = total > 0 ? Math.round(State.correct/total*100) : 0;
+  ResTotal.textContent   = total;
+  ResCorrect.textContent = State.correct;
+  ResWrong.textContent   = State.wrong;
+  ResRate.textContent    = `${rate}%`;
+  ResPoint.textContent   = State.point;
+
+  ResultCats.innerHTML = '';
+  Object.entries(State.catStats).forEach(([cat,stat]) => {
+    if (!stat.total) return;
+    const pct = Math.round(stat.correct/stat.total*100);
+    const row = document.createElement('div');
+    row.className = 'cat-result-row';
+    row.innerHTML = `
+      <span class="cat-result-name">${Engine.getCatName(cat)}</span>
+      <div class="cat-result-bar-wrap">
+        <div class="cat-result-bar" style="width:${pct}%"></div>
+      </div>
+      <span class="cat-result-count">${stat.correct} / ${stat.total}</span>`;
+    ResultCats.appendChild(row);
+  });
+
+  const wrongs = State.history.filter(h => !h.correct);
+  WrongListSection.style.display = wrongs.length ? 'block' : 'none';
+  WrongList.innerHTML = '';
+  wrongs.forEach(w => {
+    const item = document.createElement('div');
+    item.className = 'wl-item';
+
+    const exprEl  = document.createElement('span');
+    exprEl.className = 'wl-expr';
+    renderKaTeX(exprEl, w.expr || '', false);
+
+    const userEl  = document.createElement('span');
+    userEl.className = 'wl-ans';
+    userEl.textContent = `あなたの答え：${
+      w.isCannot && w.userInput==='CANNOT'
+        ? 'これ以上計算できない'
+        : w.userInput
+    }`;
+
+    const corrEl  = document.createElement('span');
+    corrEl.className = 'wl-correct';
+    const corrLabel = document.createElement('span');
+    corrLabel.textContent = '正しい答え：';
+    const corrValEl = document.createElement('span');
+    renderKaTeX(corrValEl, w.ansLatex || `${w.ans}`, false);
+    corrEl.appendChild(corrLabel);
+    corrEl.appendChild(corrValEl);
+
+    item.appendChild(exprEl);
+    item.appendChild(userEl);
+    item.appendChild(corrEl);
+    WrongList.appendChild(item);
+  });
+}
+
+/* ===========================
+   キーパッド
+=========================== */
+function initKeypad() {
+  $('keypad').addEventListener('click', e => {
+    const btn = e.target.closest('button.key');
+    if (!btn || btn.disabled) return;
+    handleKey(btn.dataset.key);
+  });
+  $('key-ent').addEventListener('click', () => {
+    if (State.answered) nextQuestion(); else checkAnswer();
+  });
+}
+
+/* ===========================
+   物理キーボード
+=========================== */
+function initKeyboard() {
+  document.addEventListener('keydown', e => {
+    if (document.activeElement===QCountInput || document.activeElement===TimeLimitInput) return;
+    if ($('page-quiz').style.display !== 'flex') return;
+
+    if (/^[0-9]$/.test(e.key))    handleKey(e.key);
+    else if (e.key==='-')          handleKey('-');
+    else if (e.key==='/' && State.useFraction && !State.useLetters) {
+      handleKey('/'); e.preventDefault();
+    }
+    else if (/^[abxy]$/.test(e.key) && State.useLetters) handleKey(e.key);
+    else if (e.key==='Backspace')  { handleKey('backspace'); e.preventDefault(); }
+    else if (e.key==='Enter')      {
+      if (State.answered) nextQuestion(); else checkAnswer();
+      e.preventDefault();
+    }
+  });
+}
+
+/* ===========================
+   その他ボタン
+=========================== */
+function initButtons() {
+  BtnStart.addEventListener('click', startQuiz);
+  BtnEnd.addEventListener('click', endQuiz);
+  BtnCheck.addEventListener('click', checkAnswer);
+  BtnNext.addEventListener('click', nextQuestion);
+
+  BtnRetry.addEventListener('click', () => {
+    State.qNum=0; State.correct=0; State.wrong=0; State.point=0;
+    State.history=[]; State.catStats={};
+    State.cats.forEach(c => { State.catStats[c]={correct:0,total:0}; });
+    if (State.timerID) clearInterval(State.timerID);
+    if (State.timeLimit) {
+      State.timeLeft = State.timeLimit;
+      TimerDisplay.style.display='flex'; updateTimerDisplay();
+      State.timerID = setInterval(() => {
+        State.timeLeft--; updateTimerDisplay();
+        if (State.timeLeft<=0){ clearInterval(State.timerID); endQuiz(); }
+      },1000);
+    }
+    if (State.qMax){ QNumDisplay.style.display='flex'; ScoreQMax.textContent=State.qMax; }
+    updateScoreBar(); showPage('quiz');
+    updateLetterKeys(State.useLetters); updateFractionKey();
+    nextQuestion();
+  });
+
+  BtnBackSettings.addEventListener('click', () => {
+    if (State.timerID) clearInterval(State.timerID);
+    showPage('settings');
+  });
+}
+
+/* ===========================
+   アニメーション注入
+=========================== */
+function injectStyles() {
+  const s = document.createElement('style');
+  s.textContent = `
+    @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+    .shake{animation:shake .4s ease}
+    .input-cursor{display:inline-block;animation:blink 1s step-end infinite;margin-left:1px}
+  `;
+  document.head.appendChild(s);
+}
+
+/* ===========================
+   初期化
+=========================== */
+function init() {
+  injectStyles();
+  initCardSelection();
+  initKeypad();
+  initKeyboard();
+  initButtons();
+  validateStart();
+  showPage('settings');
+}
+
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+
+</body>
+</html>

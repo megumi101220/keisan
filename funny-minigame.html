@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>サボりモグラ叩き選手権 〜課長に見つかるな！〜</title>
+<style>
+  :root{
+    --bg:#fff9f3;
+    --accent-strong:#58bfbd;
+    --accent-soft:#c0ebea;
+    --wrong-strong:#e693a9;
+    --wrong-soft:#ffd0dd;
+    --correct-strong:#8699db;
+    --text:#111;
+    --radius:16px;
+    --shadow:0 4px 16px rgba(0,0,0,.12);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{
+    width:100%;min-height:100%;
+    font-family:"Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;
+    background:linear-gradient(160deg,var(--bg),#ffe9d6);
+    color:var(--text);
+  }
+  .wrap{
+    max-width:680px;margin:0 auto;padding:24px 16px 60px;
+    display:flex;flex-direction:column;align-items:center;gap:16px;
+    position:relative;
+  }
+  h1{
+    font-size:1.5rem;text-align:center;line-height:1.4;
+    background:var(--accent-strong);color:#fff;
+    padding:14px 20px;border-radius:var(--radius);box-shadow:var(--shadow);
+    width:100%;
+  }
+  h1 small{display:block;font-size:.8rem;font-weight:500;margin-top:4px;opacity:.9}
+
+  .hud{
+    display:flex;gap:12px;width:100%;justify-content:center;flex-wrap:wrap;
+  }
+  .hud-item{
+    background:#fff;border:2.5px solid var(--accent-strong);border-radius:var(--radius);
+    padding:8px 20px;text-align:center;min-width:120px;box-shadow:var(--shadow);
+  }
+  .hud-label{font-size:.75rem;font-weight:700;color:#555}
+  .hud-val{font-size:1.6rem;font-weight:700}
+  #score{color:var(--correct-strong)}
+  #time{color:var(--wrong-strong)}
+
+  .board{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:12px;width:100%;
+    background:#7a5230;padding:16px;border-radius:20px;box-shadow:var(--shadow);
+  }
+  .hole{
+    position:relative;aspect-ratio:1/1;border-radius:50%;
+    background:radial-gradient(circle at 50% 35%,#4a3520,#241708 72%);
+    overflow:hidden;cursor:pointer;
+    box-shadow:inset 0 6px 10px rgba(0,0,0,.6);
+  }
+  .critter{
+    position:absolute;left:50%;bottom:-100%;transform:translateX(-50%);
+    font-size:2.6rem;line-height:1;user-select:none;
+    transition:bottom .18s cubic-bezier(.34,1.56,.64,1);
+    filter:drop-shadow(0 4px 3px rgba(0,0,0,.35));
+  }
+  .critter.show{bottom:6%}
+  .critter.squish{
+    animation:squish .25s ease forwards;
+  }
+  @keyframes squish{
+    0%{transform:translateX(-50%) scale(1)}
+    40%{transform:translateX(-50%) scale(1.3,.6)}
+    100%{transform:translateX(-50%) scale(.2);opacity:0}
+  }
+
+  .toast-area{
+    position:relative;width:100%;height:34px;text-align:center;
+  }
+  .toast{
+    position:absolute;left:50%;top:0;transform:translateX(-50%);
+    font-size:1.1rem;font-weight:700;white-space:nowrap;
+    padding:4px 16px;border-radius:20px;background:#fff;box-shadow:var(--shadow);
+    opacity:0;transition:opacity .2s,top .4s;
+  }
+  .toast.on{opacity:1;top:-10px}
+  .toast.good{color:var(--correct-strong);border:2px solid var(--correct-strong)}
+  .toast.bad{color:var(--wrong-strong);border:2px solid var(--wrong-strong)}
+  .toast.neutral{color:#777;border:2px solid #ccc}
+
+  .rule{
+    font-size:.85rem;color:#444;background:#fff;border-radius:var(--radius);
+    padding:12px 16px;line-height:1.7;box-shadow:var(--shadow);width:100%;
+  }
+  .rule b{color:var(--correct-strong)}
+  .rule b.bad{color:var(--wrong-strong)}
+
+  .overlay{
+    position:absolute;inset:0;background:rgba(255,249,243,.97);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:18px;padding:24px;text-align:center;border-radius:var(--radius);z-index:10;
+  }
+  .overlay.hidden{display:none}
+  .overlay h2{font-size:1.6rem}
+  .overlay p{font-size:.95rem;line-height:1.7;max-width:440px}
+  .btn{
+    font-family:inherit;font-weight:700;font-size:1.1rem;
+    background:var(--accent-strong);color:#fff;border:none;
+    border-radius:var(--radius);padding:14px 40px;cursor:pointer;
+    box-shadow:0 4px 0 #3a9d9b;transition:transform .08s;
+  }
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #3a9d9b}
+
+  #final-score{font-size:2.2rem;font-weight:700;color:var(--correct-strong)}
+  #rank-title{font-size:1.2rem;font-weight:700;color:var(--wrong-strong)}
+  #closing-comment{color:#555;font-style:italic}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <h1>サボりモグラ叩き選手権
+    <small>〜課長に見つかるな！〜</small>
+  </h1>
+
+  <div class="hud">
+    <div class="hud-item">
+      <div class="hud-label">スコア</div>
+      <div class="hud-val" id="score">0</div>
+    </div>
+    <div class="hud-item">
+      <div class="hud-label">残り時間</div>
+      <div class="hud-val"><span id="time">30</span>秒</div>
+    </div>
+  </div>
+
+  <div class="toast-area"><div class="toast" id="toast"></div></div>
+
+  <div class="board" id="board"></div>
+
+  <div class="rule">
+    <b>🐹サボりモグラ</b>を叩くとポイント獲得！ <b>✨金モグラ</b>は大チャンス！<br>
+    でも <b class="bad">👹課長モグラ</b> と <b class="bad">👵クレーム客モグラ</b> を叩くと減点＆説教されるので要注意。<br>
+    30秒でどれだけ「サボり」を稼げるか勝負だ！
+  </div>
+
+  <!-- スタート画面 -->
+  <div class="overlay" id="start-screen">
+    <h2>準備はいいか、社会人！</h2>
+    <p>穴から顔を出す「サボりモグラ」だけを叩いてスコアを稼ごう。<br>
+      課長とクレーム客を叩いたら即減点、説教が飛んでくる。<br>
+      制限時間は30秒。さあ、今日も気合でサボりぬけ！</p>
+    <button class="btn" id="btn-start">スタート</button>
+  </div>
+
+  <!-- 終了画面 -->
+  <div class="overlay hidden" id="end-screen">
+    <h2>タイムアップ！お疲れさまです</h2>
+    <p>最終スコア</p>
+    <div id="final-score">0</div>
+    <div id="rank-title"></div>
+    <p id="closing-comment"></p>
+    <button class="btn" id="btn-restart">もう一度サボる</button>
+  </div>
+
+</div>
+
+<script>
+(() => {
+  const HOLE_COUNT = 12;
+  const GAME_TIME = 30;
+
+  const boardEl   = document.getElementById('board');
+  const scoreEl   = document.getElementById('score');
+  const timeEl    = document.getElementById('time');
+  const toastEl   = document.getElementById('toast');
+  const startScreen = document.getElementById('start-screen');
+  const endScreen    = document.getElementById('end-screen');
+  const finalScoreEl = document.getElementById('final-score');
+  const rankTitleEl  = document.getElementById('rank-title');
+  const closingEl    = document.getElementById('closing-comment');
+
+  const CRITTERS = {
+    mole:   { emoji:'🐹', weight:52, score:10,
+      msgs:['ナイス即戦力!','サボり成功!','誰にも見つからなかった!','給料泥棒、参上!'] },
+    golden: { emoji:'✨', weight:13, score:50,
+      msgs:['大当たり!臨時ボーナス!','社長も驚きの成果!','伝説のサボり達成!'] },
+    boss:   { emoji:'👹', weight:20, score:-30,
+      msgs:['課長「見てたぞ…」','減給のお知らせ','始末書決定','反省の色なし'] },
+    granny: { emoji:'👵', weight:15, score:-15,
+      msgs:['クレーム発生!','「責任者を呼べ!」','始末書2枚目','お客様、激怒'] },
+  };
+
+  const WHIFF_MSGS = ['スカッ!!','空を切った…','動体視力の敗北'];
+
+  const RANKS = [
+    { min:300, title:'伝説の窓際族(最高評価)' },
+    { min:150, title:'有能を演じるプロ' },
+    { min:50,  title:'普通の社会人' },
+    { min:0,   title:'課長にロックオン済み' },
+    { min:-Infinity, title:'即クビ相当…' },
+  ];
+
+  const CLOSING_COMMENTS = [
+    'また来週の会議で会いましょう。',
+    'エナジードリンクを一気飲みして次に備えよう。',
+    '課長、実はあなたのことも見てないかもしれません。',
+    '今日のところは大目に見てもらえたようです。多分。',
+    '定時退社、お疲れさまでした（願望）。',
+  ];
+
+  let score = 0;
+  let timeLeft = GAME_TIME;
+  let playing = false;
+  let timerId = null;
+  let toastTimeoutId = null;
+  let holes = [];
+
+  function buildBoard() {
+    boardEl.innerHTML = '';
+    holes = [];
+    for (let i = 0; i < HOLE_COUNT; i++) {
+      const hole = document.createElement('div');
+      hole.className = 'hole';
+      boardEl.appendChild(hole);
+      const state = { el: hole, active: null, critterEl: null, despawnTimer: null };
+      hole.addEventListener('click', () => onHoleClick(state));
+      holes.push(state);
+    }
+  }
+
+  function weightedPick() {
+    const entries = Object.entries(CRITTERS);
+    const total = entries.reduce((s, [, c]) => s + c.weight, 0);
+    let r = Math.random() * total;
+    for (const [key, c] of entries) {
+      if (r < c.weight) return key;
+      r -= c.weight;
+    }
+    return entries[0][0];
+  }
+
+  function showToast(text, kind) {
+    clearTimeout(toastTimeoutId);
+    toastEl.textContent = text;
+    toastEl.className = 'toast on ' + kind;
+    toastTimeoutId = setTimeout(() => { toastEl.className = 'toast ' + kind; }, 700);
+  }
+
+  function updateScore(delta) {
+    score += delta;
+    scoreEl.textContent = score;
+  }
+
+  function spawnOne() {
+    if (!playing) return;
+    const free = holes.filter(h => !h.active);
+    if (!free.length) return;
+    const hole = free[Math.floor(Math.random() * free.length)];
+    const key = weightedPick();
+    const def = CRITTERS[key];
+
+    const span = document.createElement('span');
+    span.className = 'critter';
+    span.textContent = def.emoji;
+    hole.el.appendChild(span);
+    hole.critterEl = span;
+    hole.active = key;
+
+    requestAnimationFrame(() => span.classList.add('show'));
+
+    const elapsedFrac = (GAME_TIME - timeLeft) / GAME_TIME;
+    const lifetime = 1200 - elapsedFrac * 500 + Math.random() * 250;
+
+    hole.despawnTimer = setTimeout(() => despawn(hole, false), lifetime);
+  }
+
+  function despawn(hole, wasHit) {
+    if (hole.despawnTimer) { clearTimeout(hole.despawnTimer); hole.despawnTimer = null; }
+    const span = hole.critterEl;
+    hole.active = null;
+    hole.critterEl = null;
+    if (!span) return;
+    if (wasHit) {
+      span.classList.add('squish');
+      setTimeout(() => span.remove(), 260);
+    } else {
+      span.classList.remove('show');
+      setTimeout(() => span.remove(), 220);
+    }
+  }
+
+  function onHoleClick(hole) {
+    if (!playing) return;
+    if (!hole.active) {
+      if (Math.random() < 0.4) {
+        showToast(WHIFF_MSGS[Math.floor(Math.random() * WHIFF_MSGS.length)], 'neutral');
+      }
+      return;
+    }
+    const key = hole.active;
+    const def = CRITTERS[key];
+    updateScore(def.score);
+    showToast(
+      (def.score >= 0 ? '+' : '') + def.score + ' ' + def.msgs[Math.floor(Math.random() * def.msgs.length)],
+      def.score >= 0 ? 'good' : 'bad'
+    );
+    despawn(hole, true);
+  }
+
+  function scheduleNextSpawn() {
+    if (!playing) return;
+    const elapsedFrac = (GAME_TIME - timeLeft) / GAME_TIME;
+    const delay = 850 - elapsedFrac * 400 + Math.random() * 200;
+    setTimeout(() => {
+      if (!playing) return;
+      spawnOne();
+      if (Math.random() < 0.25 + elapsedFrac * 0.2) spawnOne();
+      scheduleNextSpawn();
+    }, delay);
+  }
+
+  function startGame() {
+    score = 0;
+    timeLeft = GAME_TIME;
+    scoreEl.textContent = '0';
+    timeEl.textContent = String(GAME_TIME);
+    startScreen.classList.add('hidden');
+    endScreen.classList.add('hidden');
+    buildBoard();
+    playing = true;
+    scheduleNextSpawn();
+    timerId = setInterval(() => {
+      timeLeft -= 1;
+      timeEl.textContent = String(Math.max(timeLeft, 0));
+      if (timeLeft <= 0) endGame();
+    }, 1000);
+  }
+
+  function endGame() {
+    playing = false;
+    clearInterval(timerId);
+    holes.forEach(h => despawn(h, false));
+    finalScoreEl.textContent = score;
+    const rank = RANKS.find(r => score >= r.min);
+    rankTitleEl.textContent = rank.title;
+    closingEl.textContent = CLOSING_COMMENTS[Math.floor(Math.random() * CLOSING_COMMENTS.length)];
+    endScreen.classList.remove('hidden');
+  }
+
+  document.getElementById('btn-start').addEventListener('click', startGame);
+  document.getElementById('btn-restart').addEventListener('click', startGame);
+
+  buildBoard();
+})();
+</script>
+</body>
+</html>
